@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ratatoskar News – Portal Berita & Media Terkini</title>
+
+  <!-- 1. Bootstrap 5 CSS (File Lokal) -->
+  <link rel="stylesheet" href="bootstrap.min.css">
+
+  <!-- 2. Swiper Slider CSS (File Lokal) -->
+  <link rel="stylesheet" href="swiper-bundle.min.css">
+
+  <!-- 3. Leaflet Map CSS (File Lokal) -->
+  <link rel="stylesheet" href="leaflet.css">
+
+  <!-- 4. Font Awesome CSS -->
+  <link rel="stylesheet" href="css/all.min.css" />
+
+  <!-- 5. DataTables CSS -->
+  <link rel="stylesheet" href="datatables.min.css" />
+
+  <!-- 6. Glightbox CSS -->
+  <link rel="stylesheet" href="glightbox.min.css" />
+
+  <!-- 7. Custom CSS -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ===== NAVBAR ===== -->
+  <nav class="navbar navbar-expand-lg navbar-dark custom-navbar sticky-top shadow-sm">
+    <div class="container-fluid px-4">
+      <!-- Brand -->
+      <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="#">
+        <span class="news-logo-icon">📰</span>
+        <span class="brand-name">Ratatoskar <span class="brand-accent">News</span></span>
+      </a>
+
+      <!-- Ticker berita singkat di tengah navbar (hanya desktop) -->
+      <div class="news-ticker d-none d-lg-flex align-items-center flex-grow-1 mx-4 overflow-hidden">
+        <span class="ticker-label me-2">🔴 LIVE</span>
+        <div class="ticker-track" id="navbar-ticker">
+          <span>Memuat headline terbaru...</span>
+        </div>
+      </div>
+
+      <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse flex-grow-0" id="navbarNav">
+        <ul class="navbar-nav gap-1">
+          <li class="nav-item"><a class="nav-link active" href="#berita-utama">Berita</a></li>
+          <li class="nav-item"><a class="nav-link" href="#map-section">Lokasi</a></li>
+          <li class="nav-item"><a class="nav-link" href="#visitor-section">Pengunjung</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ===== KATEGORI BAR ===== -->
+  <div class="kategori-bar shadow-sm">
+    <div class="container-fluid px-4">
+      <div class="d-flex gap-2 py-2 overflow-auto kategori-scroll">
+        <button class="btn btn-kategori active" data-q="berita indonesia terbaru">🇮🇩 Terkini</button>
+        <button class="btn btn-kategori" data-q="teknologi">💻 Teknologi</button>
+        <button class="btn btn-kategori" data-q="olahraga indonesia">⚽ Olahraga</button>
+        <button class="btn btn-kategori" data-q="ekonomi bisnis">💼 Ekonomi</button>
+        <button class="btn btn-kategori" data-q="hiburan selebriti">🎬 Hiburan</button>
+        <button class="btn btn-kategori" data-q="politik nasional">🏛️ Politik</button>
+        <button class="btn btn-kategori" data-q="sains kesehatan">🔬 Sains</button>
+        <button class="btn btn-kategori" data-q="sosial indonesia">🤝 Sosial</button>
+        <button class="btn btn-kategori" data-q="pendidikan kampus">🎓 Pendidikan</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="container-fluid px-4 mt-4 mb-5">
+
+    <!-- ===== SLIDER BERITA UTAMA (Swiper JS) ===== -->
+    <section id="berita-utama" class="mb-5">
+      <div class="d-flex align-items-center justify-content-between mb-3">
+        <h4 class="fw-bold mb-0 d-flex align-items-center gap-2">
+          <span class="badge-section">1</span>
+          Berita Headline – Slider Interaktif (Swiper JS)
+        </h4>
+        <span class="badge bg-danger text-white px-3 py-2 rounded-pill small d-flex align-items-center gap-1">
+          <span class="pulse-dot"></span> LIVE • Autoplay
+        </span>
+      </div>
+
+      <div class="swiper mySwiper news-swiper" style="height: 440px;">
+        <div class="swiper-wrapper" id="slider-wrapper">
+          <!-- Slide placeholder saat loading -->
+          <div class="swiper-slide">
+            <div class="slide-placeholder d-flex align-items-center justify-content-center">
+              <div class="spinner-border text-light" role="status"></div>
+            </div>
+          </div>
+        </div>
+        <div class="swiper-button-next"></div>
+        <div class="swiper-button-prev"></div>
+        <div class="swiper-pagination"></div>
+      </div>
+    </section>
+
+    <!-- ===== AREA UTAMA: Berita Grid + Sidebar ===== -->
+    <div class="row g-4">
+
+      <!-- KOLOM KIRI: Grid Berita -->
+      <div class="col-lg-8">
+
+        <!-- Judul seksi berita grid -->
+        <div class="d-flex align-items-center justify-content-between mb-3">
+          <h5 class="fw-bold mb-0 d-flex align-items-center gap-2">
+            <span class="badge-section">2</span>
+            <span id="news-section-title">Berita Terbaru</span>
+          </h5>
+          <div class="spinner-border spinner-border-sm text-primary d-none" id="news-spinner" role="status"></div>
+        </div>
+
+        <!-- Grid kartu berita (di-render oleh news.js) -->
+        <div class="row g-3" id="news-container">
+          <!-- Skeleton loaders sementara menunggu fetch -->
+          <div class="col-md-6">
+            <div class="card news-card skeleton-card h-100">
+              <div class="skeleton skeleton-img"></div>
+              <div class="card-body">
+                <div class="skeleton skeleton-text mb-2"></div>
+                <div class="skeleton skeleton-text short"></div>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="card news-card skeleton-card h-100">
+              <div class="skeleton skeleton-img"></div>
+              <div class="card-body">
+                <div class="skeleton skeleton-text mb-2"></div>
+                <div class="skeleton skeleton-text short"></div>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="card news-card skeleton-card h-100">
+              <div class="skeleton skeleton-img"></div>
+              <div class="card-body">
+                <div class="skeleton skeleton-text mb-2"></div>
+                <div class="skeleton skeleton-text short"></div>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="card news-card skeleton-card h-100">
+              <div class="skeleton skeleton-img"></div>
+              <div class="card-body">
+                <div class="skeleton skeleton-text mb-2"></div>
+                <div class="skeleton skeleton-text short"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- KOLOM KANAN: Sidebar -->
+      <div class="col-lg-4">
+
+        <!-- Visitor Counter -->
+        <div id="visitor-section" class="card modern-card mb-4">
+          <div class="modern-card-header">
+            <div class="d-flex align-items-center gap-2">
+              <span class="badge-section">3</span>
+              <span class="fw-bold">Visitor Counter</span>
+            </div>
+            <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill small">Live</span>
+          </div>
+          <div class="card-body text-center p-4">
+            <div class="stat-box">
+              <div class="icon-badge mx-auto mb-3">
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" viewBox="0 0 16 16">
+                  <path d="M7 14s-1 0-1-1 1-4 5-4 5 3 5 4-1 1-1 1zm4-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6m-5.784 6A2.24 2.24 0 0 1 5 13c0-1.355.68-2.75 1.936-3.72A6.3 6.3 0 0 0 5 9c-4 0-5 3-5 4s1 1 1 1zM4.5 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5"/>
+                </svg>
+              </div>
+              <div class="d-flex align-items-center justify-content-center mb-1">
+                <span class="pulse-dot"></span>
+                <small class="text-success fw-bold text-uppercase" style="letter-spacing:.5px;font-size:11px;">Live Counter</small>
+              </div>
+              <span class="text-secondary small d-block mb-1">Total Kunjungan Halaman</span>
+              <h2 class="counter-value my-1" id="visitor-count">Memuat...</h2>
+              <small class="text-muted d-block mt-2" style="font-size:11px;">Bertambah otomatis di browser lokal</small>
+            </div>
+          </div>
+        </div>
+
+        <!-- Peta Leaflet -->
+        <div id="map-section" class="card modern-card mb-4">
+          <div class="modern-card-header">
+            <div class="d-flex align-items-center gap-2">
+              <span class="badge-section">4</span>
+              <span class="fw-bold">Lokasi Redaksi (Leaflet JS)</span>
+            </div>
+            <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill small">Jakarta Pusat</span>
+          </div>
+          <div class="card-body p-2">
+            <div id="map"></div>
+          </div>
+        </div>
+
+        <!-- Berita Populer Sidebar -->
+        <div class="card modern-card">
+          <div class="modern-card-header">
+            <div class="d-flex align-items-center gap-2">
+              <span class="badge-section">5</span>
+              <span class="fw-bold">Berita Populer</span>
+            </div>
+          </div>
+          <div class="card-body p-3" id="sidebar-news">
+            <div class="text-center py-3">
+              <div class="spinner-border spinner-border-sm text-primary"></div>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /col-lg-4 -->
+    </div><!-- /row -->
+
+    <!-- ===== SEKSI TAMBAHAN UAS: STATISTIK, ARSIP & GALERI ===== -->
+    <section id="statistik-arsip" class="mt-5 pt-4 border-top">
+      <div class="d-flex align-items-center justify-content-between mb-4">
+        <h3 class="fw-bold mb-0 d-flex align-items-center gap-2">
+          <i class="fa-solid fa-chart-column text-primary"></i>
+          Statistik &amp; Arsip Ratatoskar News
+        </h3>
+      </div>
+
+      <div class="row g-4 mb-4">
+        <!-- 6. Grafik Statistik (Chart.js) -->
+        <div class="col-lg-6">
+          <div class="card modern-card h-100">
+            <div class="modern-card-header">
+              <div class="d-flex align-items-center gap-2">
+                <span class="badge-section">6</span>
+                <span class="fw-bold">Statistik Pembaca per Kategori (Chart.js)</span>
+              </div>
+            </div>
+            <div class="card-body d-flex align-items-center justify-content-center">
+              <div style="position: relative; height: 280px; width: 100%;">
+                <canvas id="chartKategoriBerita"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 7. Galeri Foto Liputan (GLightbox) -->
+        <div class="col-lg-6">
+          <div class="card modern-card h-100">
+            <div class="modern-card-header">
+              <div class="d-flex align-items-center gap-2">
+                <span class="badge-section">7</span>
+                <span class="fw-bold">Galeri Dokumentasi (GLightbox)</span>
+              </div>
+              <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill small">6 Foto</span>
+            </div>
+            <div class="card-body d-flex align-items-center">
+              <div class="row g-2 w-100">
+                <div class="col-6 col-md-4">
+                  <a href="https://images.unsplash.com/photo-1504711434969-e33886168f5c?w=1200&q=80"
+                     class="glightbox gallery-thumb d-block"
+                     data-gallery="galeri-liputan"
+                     data-type="image"
+                     data-title="Dokumentasi Liputan 1"
+                     data-description="Ruang redaksi &amp; peliputan berita terkini Ratatoskar News.">
+                    <img src="https://images.unsplash.com/photo-1504711434969-e33886168f5c?w=600&q=80"
+                         alt="Galeri 1"
+                         class="img-fluid rounded border w-100"
+                         onerror="this.onerror=null;this.src='images/foto1.svg';">
+                  </a>
+                </div>
+                <div class="col-6 col-md-4">
+                  <a href="https://images.unsplash.com/photo-1495020689067-958852a7765e?w=1200&q=80"
+                     class="glightbox gallery-thumb d-block"
+                     data-gallery="galeri-liputan"
+                     data-type="image"
+                     data-title="Dokumentasi Liputan 2"
+                     data-description="Arsip media cetak dan digitalisasi jurnalisme modern.">
+                    <img src="https://images.unsplash.com/photo-1495020689067-958852a7765e?w=600&q=80"
+                         alt="Galeri 2"
+                         class="img-fluid rounded border w-100"
+                         onerror="this.onerror=null;this.src='images/foto2.svg';">
+                  </a>
+                </div>
+                <div class="col-6 col-md-4">
+                  <a href="https://images.unsplash.com/photo-1585829365295-ab7cd400c167?w=1200&q=80"
+                     class="glightbox gallery-thumb d-block"
+                     data-gallery="galeri-liputan"
+                     data-type="image"
+                     data-title="Dokumentasi Liputan 3"
+                     data-description="Liputan perkembangan teknologi dan transformasi media digital.">
+                    <img src="https://images.unsplash.com/photo-1585829365295-ab7cd400c167?w=600&q=80"
+                         alt="Galeri 3"
+                         class="img-fluid rounded border w-100"
+                         onerror="this.onerror=null;this.src='images/foto3.svg';">
+                  </a>
+                </div>
+                <div class="col-6 col-md-4">
+                  <a href="https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=1200&q=80"
+                     class="glightbox gallery-thumb d-block"
+                     data-gallery="galeri-liputan"
+                     data-type="image"
+                     data-title="Dokumentasi Liputan 4"
+                     data-description="Suasana konferensi pers dan forum diskusi nasional.">
+                    <img src="https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=600&q=80"
+                         alt="Galeri 4"
+                         class="img-fluid rounded border w-100"
+                         onerror="this.onerror=null;this.src='images/foto4.svg';">
+                  </a>
+                </div>
+                <div class="col-6 col-md-4">
+                  <a href="https://images.unsplash.com/photo-1560472355-536de3962603?w=1200&q=80"
+                     class="glightbox gallery-thumb d-block"
+                     data-gallery="galeri-liputan"
+                     data-type="image"
+                     data-title="Dokumentasi Liputan 5"
+                     data-description="Liputan sektor ekonomi, pasar finansial, dan bisnis daerah.">
+                    <img src="https://images.unsplash.com/photo-1560472355-536de3962603?w=600&q=80"
+                         alt="Galeri 5"
+                         class="img-fluid rounded border w-100"
+                         onerror="this.onerror=null;this.src='images/foto5.svg';">
+                  </a>
+                </div>
+                <div class="col-6 col-md-4">
+                  <a href="https://images.unsplash.com/photo-1529107386315-e1a2ed48a620?w=1200&q=80"
+                     class="glightbox gallery-thumb d-block"
+                     data-gallery="galeri-liputan"
+                     data-type="image"
+                     data-title="Dokumentasi Liputan 6"
+                     data-description="Dokumentasi liputan kebijakan publik dan isu nasional.">
+                    <img src="https://images.unsplash.com/photo-1529107386315-e1a2ed48a620?w=600&q=80"
+                         alt="Galeri 6"
+                         class="img-fluid rounded border w-100"
+                         onerror="this.onerror=null;this.src='images/foto6.svg';">
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 8. Tabel Arsip Berita (DataTables) -->
+      <div class="card modern-card">
+        <div class="modern-card-header">
+          <div class="d-flex align-items-center gap-2">
+            <span class="badge-section">8</span>
+            <span class="fw-bold">Arsip Indeks Berita (DataTables)</span>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="table-responsive">
+            <table id="tabelArsipBerita" class="table table-striped table-hover w-100">
+              <thead>
+                <tr>
+                  <th>No</th>
+                  <th>Judul Berita</th>
+                  <th>Kategori</th>
+                  <th>Tanggal</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>1</td>
+                  <td>Perkembangan Kecerdasan Buatan di Indonesia</td>
+                  <td>Teknologi</td>
+                  <td>2026-12-01</td>
+                </tr>
+                <tr>
+                  <td>2</td>
+                  <td>Pertumbuhan Ekonomi Digital Triwulan Akhir</td>
+                  <td>Ekonomi</td>
+                  <td>2026-12-02</td>
+                </tr>
+                <tr>
+                  <td>3</td>
+                  <td>Inovasi Riset Energi Terbarukan Kampus Nasional</td>
+                  <td>Pendidikan</td>
+                  <td>2026-12-02</td>
+                </tr>
+                <tr>
+                  <td>4</td>
+                  <td>Timnas Indonesia Matangkan Persiapan Turnamen Asia</td>
+                  <td>Olahraga</td>
+                  <td>2026-12-03</td>
+                </tr>
+                <tr>
+                  <td>5</td>
+                  <td>Kebijakan Transformasi Layanan Publik Digital</td>
+                  <td>Politik</td>
+                  <td>2026-12-03</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div><!-- /container -->
+
+  <!-- ===== FOOTER ===== -->
+  <footer class="custom-footer py-4 mt-auto">
+    <div class="container text-center">
+      <div class="fw-bold mb-1" style="font-size:1.1rem;">📰 Ratatoskar News</div>
+      <div class="d-flex flex-wrap justify-content-center gap-2 mb-2">
+        <span class="badge bg-light text-secondary border">Bootstrap 5</span>
+        <span class="badge bg-light text-secondary border">Swiper JS</span>
+        <span class="badge bg-light text-secondary border">Leaflet JS</span>
+        <span class="badge bg-light text-secondary border">Visitor Counter</span>
+        <span class="badge bg-light text-secondary border">GDELT News API</span>
+      </div>
+      <small class="text-muted d-block">
+        &copy; 2026 Ratatoskar News &bull; M.Arya Eka Nugraha &bull; Universitas Teknologi Ronggolawe (UTR) Cepu
+      </small>
+    </div>
+  </footer>
+
+  <!-- ===== SCRIPTS ===== -->
+  <!-- Bootstrap 5 JS (Lokal) -->
+  <script src="bootstrap.bundle.min.js"></script>
+
+  <!-- Swiper JS (Lokal) -->
+  <script src="swiper-bundle.min.js"></script>
+
+  <!-- Leaflet JS (Lokal) -->
+  <script src="leaflet.js"></script>
+
+  <!-- Peta Lokasi -->
+  <script src="maps.js"></script>
+
+  <!-- Visitor Counter -->
+  <script src="visitor.js"></script>
+
+  <!-- jQuery -->
+  <script src="jquery-4.1.0.min.js"></script>
+
+  <!-- DataTables JS -->
+  <script src="datatables.min.js"></script>
+
+  <!-- Chart.js -->
+  <script src="chart.umd.min.js"></script>
+
+  <!-- Glightbox JS -->
+  <script src="glightbox.min.js"></script>
+
+  <!-- News Engine -->
+  <script src="news-config.js?v=20261012-social-freshness"></script>
+  <script src="news-service.js?v=20261012-social-freshness"></script>
+  <script src="news.js?v=20261012-social-freshness"></script>
+
+  <!-- Inisialisasi Swiper, Chart.js, DataTables, dan GLightbox -->
+  <script>
+    window.__swiperInstance = null;
+
+    function initSwiper() {
+      if (window.__swiperInstance) {
+        window.__swiperInstance.destroy(true, true);
+      }
+      window.__swiperInstance = new Swiper('.mySwiper', {
+        loop: true,
+        autoplay: { delay: 4000, disableOnInteraction: false },
+        pagination: { el: '.swiper-pagination', clickable: true },
+        navigation: { nextEl: '.swiper-button-next', prevEl: '.swiper-button-prev' },
+        effect: 'fade',
+        fadeEffect: { crossFade: true },
+      });
+    }
+
+    // Dipanggil ulang oleh news.js setelah slide selesai di-render
+    window.reinitSwiper = initSwiper;
+
+    document.addEventListener("DOMContentLoaded", function () {
+      // 1. Inisialisasi Chart.js (Statistik Pembaca per Kategori)
+      const chartCanvas = document.getElementById("chartKategoriBerita");
+      if (chartCanvas && typeof Chart !== "undefined") {
+        new Chart(chartCanvas, {
+          type: "bar",
+          data: {
+            labels: ["Terkini", "Teknologi", "Olahraga", "Ekonomi", "Hiburan", "Politik", "Sains", "Sosial", "Pendidikan"],
+            datasets: [{
+              label: "Jumlah Pembaca (ribu)",
+              data: [42, 35, 31, 28, 24, 29, 19, 22, 18],
+              backgroundColor: [
+                "rgba(208, 0, 0, 0.85)",
+                "rgba(37, 99, 235, 0.85)",
+                "rgba(22, 163, 74, 0.85)",
+                "rgba(234, 179, 8, 0.85)",
+                "rgba(168, 85, 247, 0.85)",
+                "rgba(220, 38, 38, 0.85)",
+                "rgba(6, 182, 212, 0.85)",
+                "rgba(249, 115, 22, 0.85)",
+                "rgba(79, 70, 229, 0.85)"
+              ],
+              borderRadius: 6,
+              borderSkipped: false
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                display: true,
+                position: "top"
+              }
+            },
+            scales: {
+              y: {
+                beginAtZero: true,
+                title: {
+                  display: true,
+                  text: "Pembaca (x1.000)"
+                }
+              }
+            }
+          }
+        });
+      }
+
+      // 2. Inisialisasi DataTables
+      if (document.getElementById("tabelArsipBerita") && typeof DataTable !== "undefined") {
+        window.__arsipTable = new DataTable("#tabelArsipBerita", {
+          pageLength: 5,
+          lengthMenu: [5, 10, 25, 50]
+        });
+      }
+
+      // 3. Inisialisasi GLightbox
+      if (typeof GLightbox !== "undefined") {
+        GLightbox({
+          selector: ".glightbox",
+          loop: true,
+          touchNavigation: true
+        });
+      }
+    });
+  </script>
+
+</body>
+</html>

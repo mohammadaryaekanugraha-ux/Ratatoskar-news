@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+  <defs>
+    <linearGradient id="bg1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#9b0000"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#bg1)"/>
+  <circle cx="650" cy="110" r="90" fill="#ffb703" opacity="0.2"/>
+  <rect x="60" y="90" width="680" height="320" rx="18" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.2)"/>
+  <text x="400" y="235" text-anchor="middle" fill="#ffffff" font-family="Segoe UI, sans-serif" font-size="34" font-weight="700">DOKUMENTASI LIPUTAN 1</text>
+  <text x="400" y="280" text-anchor="middle" fill="#ffb703" font-family="Segoe UI, sans-serif" font-size="20">Ruang Redaksi &amp; Studio Siaran Ratatoskar News</text>
+</svg>

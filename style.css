@@ -1,0 +1,493 @@
+/* ========================================================
+   RATATOSKAR NEWS – Custom Styles
+   Portal Berita & Media – UTS Pemrograman Deklaratif
+   ======================================================== */
+
+:root {
+  --primary-color: #d00000;
+  --primary-dark:  #9b0000;
+  --primary-gradient: linear-gradient(135deg, #9b0000 0%, #d00000 100%);
+  --accent-color: #ffb703;
+  --bg-color: #f4f4f4;
+  --card-bg: #ffffff;
+  --text-main: #111111;
+  --text-muted: #6c757d;
+  --border-subtle: rgba(0,0,0,0.08);
+  --shadow-sm: 0 2px 6px rgba(0,0,0,0.06);
+  --shadow-md: 0 8px 24px rgba(0,0,0,0.08);
+  --shadow-hover: 0 16px 32px rgba(208,0,0,0.15);
+  --navbar-h: 60px;
+}
+
+/* ── Body ── */
+body {
+  background-color: var(--bg-color);
+  color: var(--text-main);
+  font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── 1. Navbar ── */
+.custom-navbar {
+  background: var(--primary-gradient) !important;
+  min-height: var(--navbar-h);
+  border-bottom: 3px solid var(--accent-color);
+}
+
+.brand-name { font-size: 1.25rem; letter-spacing: -.3px; }
+.brand-accent { color: var(--accent-color); }
+.news-logo-icon { font-size: 1.4rem; }
+
+.custom-navbar .nav-link {
+  font-weight: 500;
+  padding: .4rem .85rem !important;
+  border-radius: 6px;
+  color: rgba(255,255,255,.85) !important;
+  transition: background .2s;
+}
+.custom-navbar .nav-link:hover,
+.custom-navbar .nav-link.active {
+  color: #fff !important;
+  background: rgba(255,255,255,.2);
+}
+
+/* ── News Ticker ── */
+.news-ticker {
+  background: rgba(0,0,0,.18);
+  border-radius: 20px;
+  padding: .3rem .9rem;
+  font-size: .8rem;
+  max-width: 420px;
+  white-space: nowrap;
+}
+.ticker-label {
+  font-size: .7rem;
+  font-weight: 700;
+  color: var(--accent-color);
+  letter-spacing: .5px;
+}
+.ticker-track {
+  overflow: hidden;
+  color: rgba(255,255,255,.9);
+  animation: tickerMove 20s linear infinite;
+}
+@keyframes tickerMove {
+  0%   { transform: translateX(100%); }
+  100% { transform: translateX(-100%); }
+}
+
+/* ── 2. Kategori Bar ── */
+.kategori-bar {
+  background: #fff;
+  border-bottom: 1px solid var(--border-subtle);
+  position: sticky;
+  top: var(--navbar-h);
+  z-index: 99;
+}
+.kategori-scroll { scrollbar-width: none; }
+.kategori-scroll::-webkit-scrollbar { display: none; }
+
+.btn-kategori {
+  font-size: .78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  border-radius: 20px;
+  padding: .3rem 1rem;
+  border: 1.5px solid #dee2e6;
+  background: #fff;
+  color: #444;
+  transition: all .2s;
+}
+.btn-kategori:hover,
+.btn-kategori.active {
+  background: var(--primary-color);
+  border-color: var(--primary-color);
+  color: #fff;
+}
+
+/* ── 3. Badge Section ── */
+.badge-section {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  background: var(--primary-color);
+  color: #fff;
+  border-radius: 50%;
+  font-size: .8rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+/* ── 4. Swiper News Hero ── */
+.news-swiper {
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: var(--shadow-md);
+}
+.swiper-slide {
+  position: relative;
+  overflow: hidden;
+  background: #222;
+}
+.swiper-slide img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: .85;
+  transition: transform .4s ease;
+}
+.swiper-slide:hover img { transform: scale(1.03); }
+
+.slide-overlay {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  padding: 3rem 2rem 1.75rem;
+  background: linear-gradient(180deg, transparent 0%, rgba(0,0,0,.55) 45%, rgba(0,0,0,.92) 100%);
+  color: #fff;
+}
+.slide-overlay .slide-cat {
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .8px;
+  text-transform: uppercase;
+  background: var(--primary-color);
+  color: #fff;
+  padding: .25rem .7rem;
+  border-radius: 20px;
+  display: inline-block;
+  margin-bottom: .5rem;
+}
+.slide-overlay h4 { font-size: 1.25rem; line-height: 1.35; }
+.slide-overlay p  { font-size: .85rem; color: rgba(255,255,255,.7); }
+.slide-overlay .slide-source {
+  font-size: .72rem;
+  color: rgba(255,255,255,.55);
+  margin-top: .3rem;
+}
+
+.swiper-button-next,
+.swiper-button-prev {
+  z-index: 10;
+  width: 40px; height: 40px;
+  background: rgba(255,255,255,.2);
+  backdrop-filter: blur(8px);
+  border-radius: 50%;
+  color: #fff !important;
+  opacity: 1 !important;
+  transition: background .2s;
+}
+.swiper-button-next:hover,
+.swiper-button-prev:hover { background: rgba(255,255,255,.5); }
+.swiper-button-next::after,
+.swiper-button-prev::after { font-size: 14px !important; font-weight: 900; }
+
+.news-swiper .swiper-pagination { z-index: 10; }
+.news-swiper .swiper-pagination-bullet {
+  width: 9px;
+  height: 9px;
+  background: rgba(255,255,255,.75) !important;
+  opacity: 1;
+}
+.news-swiper .swiper-pagination-bullet-active {
+  background: var(--accent-color) !important;
+  transform: scale(1.25);
+}
+
+/* ── 5. Kartu Berita ── */
+.news-card {
+  background: var(--card-bg);
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  transition: transform .3s cubic-bezier(.4,0,.2,1), box-shadow .3s ease;
+  cursor: pointer;
+}
+.news-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-hover);
+}
+.news-card .card-img-top {
+  height: 180px;
+  object-fit: cover;
+  width: 100%;
+}
+.news-card .card-body { padding: .9rem; }
+.news-card .news-cat-badge {
+  font-size: .65rem;
+  font-weight: 700;
+  letter-spacing: .6px;
+  text-transform: uppercase;
+  background: var(--primary-color);
+  color: #fff;
+  padding: .15rem .55rem;
+  border-radius: 20px;
+  display: inline-block;
+  margin-bottom: .4rem;
+}
+.news-card .card-title {
+  font-size: .9rem;
+  font-weight: 700;
+  line-height: 1.4;
+  margin-bottom: .4rem;
+  color: var(--text-main);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.news-card .news-meta {
+  font-size: .72rem;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4rem;
+}
+.news-card .btn-baca {
+  font-size: .72rem;
+  padding: .2rem .6rem;
+  border-radius: 6px;
+  color: var(--primary-color);
+  border: 1px solid var(--primary-color);
+  background: transparent;
+  transition: all .2s;
+  text-decoration: none;
+}
+.news-card .btn-baca:hover {
+  background: var(--primary-color);
+  color: #fff;
+}
+
+/* ── 6. Skeleton Loader ── */
+.skeleton-card { border: none !important; box-shadow: var(--shadow-sm) !important; }
+.skeleton {
+  background: linear-gradient(90deg, #e0e0e0 25%, #f5f5f5 50%, #e0e0e0 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite;
+  border-radius: 6px;
+}
+.skeleton-img  { height: 180px; border-radius: 0; }
+.skeleton-text { height: 14px; margin-bottom: .4rem; }
+.skeleton-text.short { width: 60%; }
+@keyframes shimmer {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* ── 7. Modern Card (sidebar) ── */
+.modern-card {
+  background: var(--card-bg);
+  border-radius: 14px;
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+  transition: transform .3s, box-shadow .3s;
+}
+.modern-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-hover); }
+
+.modern-card-header {
+  padding: .9rem 1.1rem;
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #fff;
+}
+
+/* ── 8. Visitor Counter ── */
+.stat-box {
+  background: linear-gradient(145deg, #fff5f5 0%, #ffe0e0 100%);
+  border: 1px solid #ffcdd2;
+  border-radius: 12px;
+  padding: 1.25rem 1rem;
+}
+.counter-value {
+  font-size: 2rem;
+  font-weight: 800;
+  background: var(--primary-gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  line-height: 1.2;
+}
+.icon-badge {
+  width: 46px; height: 46px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(208,0,0,.1);
+  color: var(--primary-color);
+}
+
+/* ── 9. Peta Leaflet ── */
+#map-section .card-body {
+  padding: 0 !important;
+  overflow: hidden;
+  border-radius: 0 0 14px 14px;
+}
+#map {
+  height: 300px !important;
+  min-height: 300px;
+  width: 100% !important;
+  display: block;
+  z-index: 1;
+  border-radius: 0 0 14px 14px;
+}
+.leaflet-container {
+  background: #ddd !important;
+  font-family: inherit;
+}
+
+/* ── Custom Layer Toggle Control ── */
+.leaflet-layer-toggle {
+  position: relative;
+}
+
+/* Tombol ikon layers */
+.layer-toggle-btn {
+  width: 36px;
+  height: 36px;
+  background: #fff;
+  border: 2px solid rgba(0,0,0,0.25);
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.20);
+  padding: 0;
+  transition: background .15s, box-shadow .15s;
+}
+.layer-toggle-btn:hover {
+  background: #f4f4f4;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.28);
+}
+.layer-toggle-btn img {
+  width: 20px;
+  height: 20px;
+  display: block;
+}
+
+/* Panel dropdown pilihan layer */
+.layer-panel {
+  position: absolute;
+  top: 40px;
+  right: 0;
+  background: #fff;
+  border: 1px solid rgba(0,0,0,0.18);
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.18);
+  min-width: 145px;
+  padding: 4px 0;
+  z-index: 1000;
+}
+
+/* Setiap pilihan layer */
+.layer-option {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #333;
+  cursor: pointer;
+  border-radius: 0;
+  transition: background .15s;
+  white-space: nowrap;
+}
+.layer-option:hover {
+  background: #f0f0f0;
+}
+.layer-option.active {
+  color: #d00000;
+  background: #fff5f5;
+  font-weight: 700;
+}
+.layer-option.active::before {
+  content: '✓';
+  margin-right: 2px;
+  color: #d00000;
+  font-weight: 900;
+}
+
+/* ── 10. Sidebar Berita List ── */
+.sidebar-news-item {
+  display: flex;
+  gap: .75rem;
+  padding: .65rem 0;
+  border-bottom: 1px solid var(--border-subtle);
+  text-decoration: none;
+  color: inherit;
+  transition: opacity .2s;
+}
+.sidebar-news-item:last-child { border-bottom: none; }
+.sidebar-news-item:hover { opacity: .75; }
+.sidebar-news-item img {
+  width: 72px; height: 54px;
+  object-fit: cover;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+.sidebar-news-item .s-title {
+  font-size: .78rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text-main);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.sidebar-news-item .s-meta { font-size: .68rem; color: var(--text-muted); margin-top: .2rem; }
+
+/* ── 11. Pulse Dot ── */
+.pulse-dot {
+  width: 8px; height: 8px;
+  background: #22c55e;
+  border-radius: 50%;
+  display: inline-block;
+  margin-right: 6px;
+  box-shadow: 0 0 0 0 rgba(34,197,94,.7);
+  animation: pulse 1.8s infinite;
+}
+@keyframes pulse {
+  0%   { box-shadow: 0 0 0 0 rgba(34,197,94,.7); }
+  70%  { box-shadow: 0 0 0 8px rgba(34,197,94,0); }
+  100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); }
+}
+
+/* ── 12. Slide Placeholder ── */
+.slide-placeholder {
+  width: 100%; height: 100%;
+  background: #222;
+}
+
+/* ── 13. Footer ── */
+.custom-footer {
+  background: #111;
+  color: #aaa;
+  border-top: 3px solid var(--primary-color);
+}
+.custom-footer .badge { opacity: .75; }
+.custom-footer small.text-muted { color: #f1f1f1 !important; }
+
+/* ── 14. Galeri Dokumentasi (GLightbox) ── */
+.gallery-thumb {
+  overflow: hidden;
+  border-radius: 8px;
+}
+.gallery-thumb img {
+  height: 132px;
+  object-fit: cover;
+  transition: transform .3s ease, filter .3s ease;
+}
+.gallery-thumb:hover img {
+  transform: scale(1.06);
+  filter: brightness(0.92);
+}
