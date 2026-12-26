@@ -163,12 +163,47 @@
       .map(entry => entry.item);
   }
 
+  async function getNewsFromSupabase(query) {
+    const client = window.supabaseClient;
+    if (!client) return [];
+
+    const normalizedQuery = (query || config.defaultQuery).toLowerCase().trim();
+    let request = client
+      .from('news')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (normalizedQuery && normalizedQuery !== config.defaultQuery) {
+      request = request.eq('category', normalizedQuery);
+    }
+
+    const { data, error } = await request;
+    if (error) {
+      console.error('Gagal mengambil berita:', error);
+      return [];
+    }
+
+    return Array.isArray(data) ? data : [];
+  }
+
+  function mapSupabaseRowsToFeedItems(rows) {
+    return rows.map(row => createFeedItem({
+      title: row.title,
+      link: row.link,
+      pubDate: row.pub_date || row.created_at,
+      source: row.source || 'Ratatoskar News',
+      image: row.image,
+      description: row.description,
+    }));
+  }
+
   async function fetchNews(query) {
     const cachedResult = memoryCache.get(query);
     const categoryFeeds = config.categoryRssFeeds[(query || '').toLowerCase().trim()] || [];
     const isSocialCategory = (query || '').toLowerCase().trim() === 'sosial indonesia';
     const cachedSpecificFeed = cachedResult &&
-      categoryFeeds.includes(cachedResult.result.sourceQuery);
+      (cachedResult.result.sourceQuery === 'supabase' ||
+        categoryFeeds.includes(cachedResult.result.sourceQuery));
     if (cachedResult &&
         (cachedSpecificFeed || (!categoryFeeds.length && !cachedResult.result.usedGeneralFeed)) &&
         Date.now() - cachedResult.fetchedAt < config.memoryCacheTtl) {
@@ -176,6 +211,20 @@
         ? getRecentItems(cachedResult.result.items, config.socialNewsMaxAge)
         : cachedResult.result.items;
       if (items.length) return { ...cachedResult.result, items };
+    }
+
+    const supabaseRows = await getNewsFromSupabase(query);
+    if (supabaseRows.length) {
+      let items = mapSupabaseRowsToFeedItems(supabaseRows);
+      if (isSocialCategory) {
+        items = getRecentItems(items, config.socialNewsMaxAge);
+      }
+      if (items.length) {
+        saveNewsCache(query, items);
+        const result = { items, usedGeneralFeed: false, sourceQuery: 'supabase' };
+        memoryCache.set(query, { result, fetchedAt: Date.now() });
+        return result;
+      }
     }
 
     let lastError = null;
@@ -251,8 +300,11 @@
     throw lastError || new Error('Semua sumber berita gagal diakses.');
   }
 
+  window.getNewsFromSupabase = getNewsFromSupabase;
+
   window.RatatoskarNewsService = {
     fetchNews,
+    getNewsFromSupabase,
     readNewsCache,
     getCategoryRelevantItems,
     getRecentItems,

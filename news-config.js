@@ -102,3 +102,11 @@ window.RatatoskarNewsConfig = {
     ],
   },
 };
+
+const SUPABASE_URL = "https://tuxjkfiflexnqbmlfcva.supabase.co";
+const SUPABASE_Publishable_KEY = "sb_publishable_OwT4aBefcvR_qxvYoj1ftQ_LaydTgPZ";
+
+const supabaseClient = window.supabase
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_Publishable_KEY)
+  : null;
+window.supabaseClient = supabaseClient;

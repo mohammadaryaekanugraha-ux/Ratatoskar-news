@@ -186,7 +186,7 @@
               </div>
               <span class="text-secondary small d-block mb-1">Total Kunjungan Halaman</span>
               <h2 class="counter-value my-1" id="visitor-count">Memuat...</h2>
-              <small class="text-muted d-block mt-2" style="font-size:11px;">Bertambah otomatis di browser lokal</small>
+              <small class="text-muted d-block mt-2" style="font-size:11px;">Tersinkron otomatis dengan Supabase</small>
             </div>
           </div>
         </div>
@@ -438,9 +438,6 @@
   <!-- Peta Lokasi -->
   <script src="maps.js"></script>
 
-  <!-- Visitor Counter -->
-  <script src="visitor.js"></script>
-
   <!-- jQuery -->
   <script src="jquery-4.1.0.min.js"></script>
 
@@ -454,8 +451,10 @@
   <script src="glightbox.min.js"></script>
 
   <!-- News Engine -->
-  <script src="news-config.js?v=20261012-social-freshness"></script>
-  <script src="news-service.js?v=20261012-social-freshness"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="news-config.js?v=20261223-supabase"></script>
+  <script src="visitor.js?v=20261224-supabase"></script>
+  <script src="news-service.js?v=20261223-supabase"></script>
   <script src="news.js?v=20261012-social-freshness"></script>
 
   <!-- Inisialisasi Swiper, Chart.js, DataTables, dan GLightbox -->
