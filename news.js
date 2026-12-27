@@ -11,12 +11,16 @@ const {
 } = window.RatatoskarNewsConfig;
 const {
   fetchNews,
+  searchNewsInSupabase,
+  getCategoryCountsFromSupabase,
   readNewsCache,
   getCategoryRelevantItems,
   getRecentItems,
 } = window.RatatoskarNewsService;
 let currentQuery = DEFAULT_NEWS_QUERY;
 let latestNewsRequestId = 0;
+let activeItems = [];
+let activeSearchKeyword = '';
 
 // ── Utilitas ──────────────────────────────────────────
 function escHtml(s) {
@@ -87,6 +91,93 @@ function extractSource(item) {
   return src ? src.textContent : 'Google News';
 }
 
+function stripHtml(html) {
+  if (!html) return '';
+  return String(html).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function getSafeExternalUrl(rawUrl) {
+  const value = String(rawUrl || '').trim();
+  return /^https?:\/\//i.test(value) ? value : '';
+}
+
+function shouldOpenDetailModal(item) {
+  if (!item) return true;
+  const rawLink = (item.querySelector('link') || {}).textContent || '';
+  return item._sourceQuery === 'supabase' || !getSafeExternalUrl(rawLink);
+}
+
+function formatFullDate(dateStr) {
+  const d = new Date(dateStr);
+  if (isNaN(d)) return '';
+  try {
+    return d.toLocaleDateString('id-ID', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    });
+  } catch {
+    return formatArchiveDate(dateStr);
+  }
+}
+
+function openArticleModal(item, fallbackIdx = 0) {
+  const modalEl = document.getElementById('articleDetailModal');
+  if (!modalEl || !item || typeof bootstrap === 'undefined') return;
+
+  const title = escHtml((item.querySelector('title') || {}).textContent || 'Tanpa Judul');
+  const source = extractSource(item);
+  const pubDateRaw = (item.querySelector('pubDate') || {}).textContent || '';
+  const pubDateText = formatFullDate(pubDateRaw) || timeAgo(pubDateRaw);
+  const rawDesc = (item.querySelector('description') || {}).textContent || '';
+  const cleanDesc = stripHtml(escHtml(rawDesc)) || 'Ringkasan berita belum tersedia. Tambahkan isi berita melalui tombol Kelola atau langsung di tabel public.news pada Supabase.';
+  const img = extractImage(item, fallbackIdx);
+  const categoryLabel = formatNewsQueryLabel(item._category || currentQuery);
+  const externalUrl = getSafeExternalUrl((item.querySelector('link') || {}).textContent || '');
+
+  const titleEl = document.getElementById('articleDetailModalLabel');
+  const catEl = document.getElementById('detail-category');
+  const metaEl = document.getElementById('detail-meta');
+  const imgEl = document.getElementById('detail-image');
+  const descEl = document.getElementById('detail-description');
+  const linkEl = document.getElementById('detail-external-link');
+
+  if (titleEl) titleEl.textContent = title;
+  if (catEl) catEl.textContent = categoryLabel;
+  if (metaEl) metaEl.textContent = pubDateText ? `${source} • ${pubDateText}` : source;
+  if (imgEl) {
+    imgEl.src = img;
+    imgEl.alt = title;
+    imgEl.onerror = function () {
+      this.onerror = null;
+      this.src = FALLBACK_IMAGES[fallbackIdx % FALLBACK_IMAGES.length];
+    };
+  }
+  if (descEl) descEl.textContent = cleanDesc;
+  if (linkEl) {
+    if (externalUrl) {
+      linkEl.href = externalUrl;
+      linkEl.classList.remove('d-none');
+    } else {
+      linkEl.href = '#';
+      linkEl.classList.add('d-none');
+    }
+  }
+
+  bootstrap.Modal.getOrCreateInstance(modalEl).show();
+}
+
+function handleArticleOpen(index) {
+  const item = activeItems[index];
+  if (!item) return;
+  const externalUrl = getSafeExternalUrl((item.querySelector('link') || {}).textContent || '');
+  if (shouldOpenDetailModal(item) || !externalUrl) {
+    openArticleModal(item, index);
+    return;
+  }
+  window.open(externalUrl, '_blank', 'noopener,noreferrer');
+}
+
 // ── Render Slider (Swiper Hero) ───────────────────────
 function renderSlider(items) {
   const wrapper = document.getElementById('slider-wrapper');
@@ -94,18 +185,17 @@ function renderSlider(items) {
 
   const slides = items.slice(0, TOTAL_SLIDE);
   wrapper.innerHTML = slides.map((item, i) => {
-    const title   = escHtml((item.querySelector('title') || {}).textContent || 'Tanpa Judul');
-    const link    = (item.querySelector('link') || {}).textContent || '#';
+    const title = escapeAttrAndText(escHtml((item.querySelector('title') || {}).textContent || 'Tanpa Judul'));
     const pubDate = timeAgo((item.querySelector('pubDate') || {}).textContent || '');
-    const source  = extractSource(item);
-    const img     = extractImage(item, i);
-    const safeId  = 'slide_' + i + '_' + strHash(title);
+    const source = escapeAttrAndText(extractSource(item));
+    const img = escapeAttrAndText(extractImage(item, i));
+    const safeId = 'slide_' + i + '_' + strHash(title);
 
     return `
-      <div class="swiper-slide" onclick="window.open('${link.replace(/'/g,"\\'")}','_blank')" style="cursor:pointer;">
+      <div class="swiper-slide" data-article-index="${i}" role="button" tabindex="0" style="cursor:pointer;">
         <img id="${safeId}"
              src="${img}"
-             alt="${title.replace(/"/g,'&quot;')}"
+             alt="${title}"
              style="width:100%;height:100%;object-fit:cover;"
              onerror="this.onerror=null;this.src='${FALLBACK_IMAGES[i % FALLBACK_IMAGES.length]}';">
         <div class="slide-overlay">
@@ -126,29 +216,38 @@ function renderGrid(items, startIdx = 0) {
   if (!container) return;
 
   const cards = items.slice(startIdx, startIdx + TOTAL_GRID);
-  if (!cards.length) { container.innerHTML = '<div class="col-12"><p class="text-muted">Tidak ada artikel.</p></div>'; return; }
+  if (!cards.length) {
+    container.innerHTML = '<div class="col-12"><p class="text-muted">Tidak ada artikel.</p></div>';
+    return;
+  }
 
   container.innerHTML = cards.map((item, i) => {
-    const title   = escHtml((item.querySelector('title') || {}).textContent || 'Tanpa Judul');
-    const link    = (item.querySelector('link') || {}).textContent || '#';
+    const itemIndex = startIdx + i;
+    const title = escapeAttrAndText(escHtml((item.querySelector('title') || {}).textContent || 'Tanpa Judul'));
     const pubDate = timeAgo((item.querySelector('pubDate') || {}).textContent || '');
-    const source  = extractSource(item);
-    const img     = extractImage(item, startIdx + i);
+    const source = escapeAttrAndText(extractSource(item));
+    const img = escapeAttrAndText(extractImage(item, itemIndex));
+    const catLabel = escapeAttrAndText(formatNewsQueryLabel(item._category || currentQuery));
+    const externalUrl = getSafeExternalUrl((item.querySelector('link') || {}).textContent || '');
+    const useModal = shouldOpenDetailModal(item) || !externalUrl;
+    const actionHtml = useModal
+      ? `<button type="button" class="btn-baca" data-article-index="${itemIndex}">Baca →</button>`
+      : `<a href="${escapeAttrAndText(externalUrl)}" target="_blank" rel="noopener noreferrer" class="btn-baca" onclick="event.stopPropagation()">Baca →</a>`;
 
     return `
       <div class="col-md-6">
-        <div class="card news-card h-100">
+        <div class="card news-card h-100" data-article-index="${itemIndex}">
           <img src="${img}"
                class="card-img-top"
-               alt="${title.replace(/"/g,'&quot;')}"
+               alt="${title}"
                style="height:180px;object-fit:cover;"
-               onerror="this.onerror=null;this.src='${FALLBACK_IMAGES[(startIdx + i) % FALLBACK_IMAGES.length]}';">
-          <div class="card-body">
-            <span class="news-cat-badge">📌 Berita</span>
-            <h5 class="card-title">${title}</h5>
-            <div class="news-meta">
-              <span>📰 ${source} • ${pubDate}</span>
-              <a href="${link}" target="_blank" class="btn-baca">Baca →</a>
+               onerror="this.onerror=null;this.src='${FALLBACK_IMAGES[itemIndex % FALLBACK_IMAGES.length]}';">
+          <div class="card-body d-flex flex-column">
+            <div><span class="news-cat-badge">📌 ${catLabel}</span></div>
+            <h5 class="card-title flex-grow-1">${title}</h5>
+            <div class="news-meta mt-2">
+              <span class="text-truncate">📰 ${source} • ${pubDate}</span>
+              ${actionHtml}
             </div>
           </div>
         </div>
@@ -157,6 +256,7 @@ function renderGrid(items, startIdx = 0) {
 }
 
 function renderNewsResults(items) {
+  activeItems = items;
   const sliderCount = items.length > 1
     ? Math.min(TOTAL_SLIDE, items.length - 1)
     : items.length;
@@ -171,22 +271,34 @@ function renderSidebar(items) {
 
   const list = items.slice(0, TOTAL_SIDEBAR);
   sidebar.innerHTML = list.map((item, i) => {
-    const title   = escHtml((item.querySelector('title') || {}).textContent || 'Tanpa Judul');
-    const link    = (item.querySelector('link') || {}).textContent || '#';
+    const title = escapeAttrAndText(escHtml((item.querySelector('title') || {}).textContent || 'Tanpa Judul'));
     const pubDate = timeAgo((item.querySelector('pubDate') || {}).textContent || '');
-    const source  = extractSource(item);
-    const img     = extractImage(item, i);
+    const source = escapeAttrAndText(extractSource(item));
+    const img = escapeAttrAndText(extractImage(item, i));
+    const externalUrl = getSafeExternalUrl((item.querySelector('link') || {}).textContent || '');
+    const useModal = shouldOpenDetailModal(item) || !externalUrl;
 
-    return `
-      <a href="${link}" target="_blank" class="sidebar-news-item">
-        <img src="${img}"
-             alt="${title.replace(/"/g,'&quot;')}"
-             onerror="this.onerror=null;this.src='${FALLBACK_IMAGES[i % FALLBACK_IMAGES.length]}';">
-        <div>
-          <div class="s-title">${title}</div>
-          <div class="s-meta">📰 ${source} • ${pubDate}</div>
-        </div>
-      </a>`;
+    return useModal
+      ? `
+        <a href="#berita-utama" class="sidebar-news-item" data-article-index="${i}">
+          <img src="${img}"
+               alt="${title}"
+               onerror="this.onerror=null;this.src='${FALLBACK_IMAGES[i % FALLBACK_IMAGES.length]}';">
+          <div>
+            <div class="s-title">${title}</div>
+            <div class="s-meta">📰 ${source} • ${pubDate}</div>
+          </div>
+        </a>`
+      : `
+        <a href="${escapeAttrAndText(externalUrl)}" target="_blank" rel="noopener noreferrer" class="sidebar-news-item">
+          <img src="${img}"
+               alt="${title}"
+               onerror="this.onerror=null;this.src='${FALLBACK_IMAGES[i % FALLBACK_IMAGES.length]}';">
+          <div>
+            <div class="s-title">${title}</div>
+            <div class="s-meta">📰 ${source} • ${pubDate}</div>
+          </div>
+        </a>`;
   }).join('');
 }
 
@@ -195,7 +307,7 @@ function updateTicker(items) {
   const ticker = document.getElementById('navbar-ticker');
   if (!ticker || !items.length) return;
   const titles = items.slice(0, 8).map(item =>
-    escHtml((item.querySelector('title') || {}).textContent || '')
+    escapeAttrAndText(escHtml((item.querySelector('title') || {}).textContent || ''))
   );
   ticker.innerHTML = `<span>${titles.join(' &nbsp;|&nbsp; ')}</span>`;
 }
@@ -228,15 +340,16 @@ function renderArchiveTable(items, query) {
 
   const rows = archiveItems.map((item, idx) => {
     const rawTitle = escHtml((item.querySelector('title') || {}).textContent || 'Tanpa Judul');
-    const rawLink = (item.querySelector('link') || {}).textContent || '#';
     const safeTitle = escapeAttrAndText(rawTitle);
-    const safeLink = /^https?:\/\//i.test(rawLink) ? escapeAttrAndText(rawLink) : '#';
+    const externalUrl = getSafeExternalUrl((item.querySelector('link') || {}).textContent || '');
+    const useModal = shouldOpenDetailModal(item) || !externalUrl;
     const dateText = formatArchiveDate((item.querySelector('pubDate') || {}).textContent || '');
-    const titleCell = safeLink !== '#'
-      ? `<a href="${safeLink}" target="_blank" rel="noopener noreferrer" class="text-decoration-none fw-semibold text-dark">${safeTitle}</a>`
-      : safeTitle;
+    const itemCat = escapeAttrAndText(formatNewsQueryLabel(item._category || query));
+    const titleCell = useModal
+      ? `<a href="#berita-utama" data-article-index="${idx}" class="text-decoration-none fw-semibold text-dark">${safeTitle}</a>`
+      : `<a href="${escapeAttrAndText(externalUrl)}" target="_blank" rel="noopener noreferrer" class="text-decoration-none fw-semibold text-dark">${safeTitle}</a>`;
 
-    return [idx + 1, titleCell, categoryLabel, dateText];
+    return [idx + 1, titleCell, itemCat || categoryLabel, dateText];
   });
 
   if (window.__arsipTable) {
@@ -402,20 +515,171 @@ function renderSliderFallback() {
   if (typeof window.reinitSwiper === 'function') window.reinitSwiper();
 }
 
+async function refreshCategoryChart() {
+  if (typeof window.updateCategoryChart !== 'function' || typeof getCategoryCountsFromSupabase !== 'function') {
+    return;
+  }
+  try {
+    const counts = await getCategoryCountsFromSupabase();
+    if (counts) {
+      window.updateCategoryChart(counts, 'Sinkron Supabase');
+    }
+  } catch (err) {
+    console.warn('Ratatoskar News – Gagal memperbarui grafik:', err.message);
+  }
+}
+
+function resetSearchState() {
+  activeSearchKeyword = '';
+  const input = document.getElementById('news-search-input');
+  const clearBtn = document.getElementById('news-search-clear');
+  if (input) input.value = '';
+  if (clearBtn) clearBtn.classList.add('d-none');
+}
+
+async function performSearch(keyword) {
+  const cleaned = String(keyword || '').trim();
+  const clearBtn = document.getElementById('news-search-clear');
+  if (!cleaned) {
+    resetSearchState();
+    loadNews(currentQuery);
+    return;
+  }
+
+  activeSearchKeyword = cleaned;
+  if (clearBtn) clearBtn.classList.remove('d-none');
+  const requestId = ++latestNewsRequestId;
+
+  const titleEl = document.getElementById('news-section-title');
+  if (titleEl) titleEl.textContent = `Hasil Pencarian: "${cleaned}"`;
+
+  const spinner = document.getElementById('news-spinner');
+  const container = document.getElementById('news-container');
+  if (spinner) spinner.classList.remove('d-none');
+
+  try {
+    const lower = cleaned.toLowerCase();
+    const supabaseMatches = await searchNewsInSupabase(cleaned);
+    if (requestId !== latestNewsRequestId) return;
+
+    const seenTitles = new Set(
+      supabaseMatches.map(item => (item.querySelector('title') || {}).textContent.toLowerCase().trim()),
+    );
+    const localMatches = activeItems.filter(item => {
+      const title = ((item.querySelector('title') || {}).textContent || '').toLowerCase();
+      const desc = ((item.querySelector('description') || {}).textContent || '').toLowerCase();
+      const src = ((item.querySelector('source') || {}).textContent || '').toLowerCase();
+      const cat = (item._category || '').toLowerCase();
+      const matches = title.includes(lower) || desc.includes(lower) || src.includes(lower) || cat.includes(lower);
+      return matches && !seenTitles.has(title.trim());
+    });
+
+    const combined = [...supabaseMatches, ...localMatches];
+    if (!combined.length) {
+      if (container) {
+        container.innerHTML = `
+          <div class="col-12">
+            <div class="alert alert-light border text-center py-4">
+              <div class="fw-bold mb-1">Tidak ditemukan berita untuk "${escapeAttrAndText(cleaned)}".</div>
+              <small class="text-muted d-block mb-3">Coba kata kunci lain atau kembali ke semua berita.</small>
+              <button type="button" class="btn btn-sm btn-danger" id="btn-reset-search">Reset Pencarian</button>
+            </div>
+          </div>`;
+        const resetBtn = document.getElementById('btn-reset-search');
+        if (resetBtn) resetBtn.addEventListener('click', () => performSearch(''));
+      }
+      return;
+    }
+
+    renderNewsResults(combined);
+    renderSidebar(combined);
+    renderArchiveTable(combined, currentQuery);
+    if (container) {
+      container.insertAdjacentHTML('afterbegin', `
+        <div class="col-12">
+          <div class="alert alert-info py-2 d-flex align-items-center justify-content-between gap-2 mb-1">
+            <small>Menampilkan <strong>${combined.length}</strong> berita untuk "<strong>${escapeAttrAndText(cleaned)}</strong>".</small>
+            <button type="button" class="btn btn-sm btn-outline-primary py-0" id="btn-reset-search">Reset</button>
+          </div>
+        </div>`);
+      const resetBtn = document.getElementById('btn-reset-search');
+      if (resetBtn) resetBtn.addEventListener('click', () => performSearch(''));
+    }
+    fixMapSize();
+  } finally {
+    if (spinner && requestId === latestNewsRequestId) spinner.classList.add('d-none');
+  }
+}
+
 // ── Inisialisasi ──────────────────────────────────────
+window.refreshCategoryChart = refreshCategoryChart;
+window.reloadPortalNews = function () {
+  if (activeSearchKeyword) {
+    performSearch(activeSearchKeyword);
+  } else {
+    loadNews(currentQuery);
+  }
+  refreshCategoryChart();
+};
+
 document.addEventListener('DOMContentLoaded', () => {
+  // Delegasi klik artikel (slider, grid, sidebar, tabel arsip)
+  document.addEventListener('click', event => {
+    const trigger = event.target.closest('[data-article-index]');
+    if (!trigger) return;
+    if (trigger.tagName === 'A' && trigger.getAttribute('href') && /^https?:\/\//i.test(trigger.getAttribute('href'))) {
+      return;
+    }
+    event.preventDefault();
+    const idx = Number(trigger.getAttribute('data-article-index'));
+    if (Number.isInteger(idx)) handleArticleOpen(idx);
+  });
+
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    const trigger = event.target.closest('.swiper-slide[data-article-index]');
+    if (!trigger) return;
+    event.preventDefault();
+    const idx = Number(trigger.getAttribute('data-article-index'));
+    if (Number.isInteger(idx)) handleArticleOpen(idx);
+  });
+
   // Tombol kategori
   document.querySelectorAll('.btn-kategori').forEach(btn => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('.btn-kategori').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
+      resetSearchState();
       loadNews(btn.dataset.q);
     });
   });
 
-  // Load awal
-  loadNews(currentQuery);
+  // Pencarian berita
+  const searchForm = document.getElementById('news-search-form');
+  const searchInput = document.getElementById('news-search-input');
+  const searchClear = document.getElementById('news-search-clear');
+  if (searchForm && searchInput) {
+    searchForm.addEventListener('submit', event => {
+      event.preventDefault();
+      performSearch(searchInput.value);
+    });
+    searchInput.addEventListener('input', () => {
+      if (searchClear) searchClear.classList.toggle('d-none', !searchInput.value.trim());
+    });
+  }
+  if (searchClear) {
+    searchClear.addEventListener('click', () => performSearch(''));
+  }
 
-  // Auto-refresh setiap 5 menit
-  setInterval(() => loadNews(currentQuery), 5 * 60 * 1000);
+  // Load awal & sinkronisasi grafik
+  loadNews(currentQuery);
+  refreshCategoryChart();
+
+  // Auto-refresh setiap 5 menit (saat tidak sedang mencari)
+  setInterval(() => {
+    if (!activeSearchKeyword) {
+      loadNews(currentQuery);
+      refreshCategoryChart();
+    }
+  }, 5 * 60 * 1000);
 });

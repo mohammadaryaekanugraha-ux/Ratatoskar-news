@@ -491,3 +491,19 @@ body {
   transform: scale(1.06);
   filter: brightness(0.92);
 }
+
+/* ── 15. Search Bar & Detail Modal ── */
+.news-search-form {
+  min-width: 240px;
+  max-width: 320px;
+  width: 100%;
+}
+.detail-cover-img {
+  max-height: 360px;
+  object-fit: cover;
+}
+@media (min-width: 992px) {
+  .news-search-form {
+    width: 280px;
+  }
+}

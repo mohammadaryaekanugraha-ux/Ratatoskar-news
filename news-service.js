@@ -3,7 +3,7 @@
   const config = window.RatatoskarNewsConfig;
   const memoryCache = new Map();
 
-  function createFeedItem({ title, link, pubDate, source, image, description }) {
+  function createFeedItem({ id, title, link, pubDate, source, image, description, category, sourceQuery }) {
     const values = {
       title: title || '',
       link: link || '#',
@@ -13,7 +13,10 @@
     };
     return {
       ...values,
+      _id: id ?? null,
       _img: image || '',
+      _category: category || '',
+      _sourceQuery: sourceQuery || '',
       querySelector(selector) {
         return values[selector] !== undefined ? { textContent: values[selector] } : null;
       },
@@ -188,13 +191,84 @@
 
   function mapSupabaseRowsToFeedItems(rows) {
     return rows.map(row => createFeedItem({
+      id: row.id,
       title: row.title,
       link: row.link,
       pubDate: row.pub_date || row.created_at,
       source: row.source || 'Ratatoskar News',
       image: row.image,
       description: row.description,
+      category: row.category || '',
+      sourceQuery: 'supabase',
     }));
+  }
+
+  function clearNewsCache() {
+    memoryCache.clear();
+  }
+
+  async function searchNewsInSupabase(keyword) {
+    const client = window.supabaseClient;
+    const cleaned = String(keyword || '').replace(/[%(),.*]/g, ' ').trim();
+    if (!client || !cleaned) return [];
+
+    const pattern = `%${cleaned}%`;
+    const { data, error } = await client
+      .from('news')
+      .select('*')
+      .or(`title.ilike.${pattern},description.ilike.${pattern},source.ilike.${pattern},category.ilike.${pattern}`)
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      console.error('Gagal mencari berita di Supabase:', error);
+      return [];
+    }
+
+    return Array.isArray(data) ? mapSupabaseRowsToFeedItems(data) : [];
+  }
+
+  async function getCategoryCountsFromSupabase() {
+    const client = window.supabaseClient;
+    if (!client) return null;
+
+    const { data, error } = await client
+      .from('news')
+      .select('category');
+
+    if (error || !Array.isArray(data) || !data.length) {
+      return null;
+    }
+
+    const counts = {};
+    data.forEach(row => {
+      const key = String(row.category || config.defaultQuery).toLowerCase().trim();
+      counts[key] = (counts[key] || 0) + 1;
+    });
+    return counts;
+  }
+
+  async function createNewsInSupabase(payload) {
+    const client = window.supabaseClient;
+    if (!client) return { data: null, error: { message: 'Supabase client tidak tersedia.' } };
+    const result = await client.from('news').insert([payload]).select().single();
+    if (!result.error) clearNewsCache();
+    return result;
+  }
+
+  async function updateNewsInSupabase(id, payload) {
+    const client = window.supabaseClient;
+    if (!client) return { data: null, error: { message: 'Supabase client tidak tersedia.' } };
+    const result = await client.from('news').update(payload).eq('id', id).select().single();
+    if (!result.error) clearNewsCache();
+    return result;
+  }
+
+  async function deleteNewsInSupabase(id) {
+    const client = window.supabaseClient;
+    if (!client) return { error: { message: 'Supabase client tidak tersedia.' } };
+    const result = await client.from('news').delete().eq('id', id);
+    if (!result.error) clearNewsCache();
+    return result;
   }
 
   async function fetchNews(query) {
@@ -305,6 +379,12 @@
   window.RatatoskarNewsService = {
     fetchNews,
     getNewsFromSupabase,
+    searchNewsInSupabase,
+    getCategoryCountsFromSupabase,
+    createNewsInSupabase,
+    updateNewsInSupabase,
+    deleteNewsInSupabase,
+    clearNewsCache,
     readNewsCache,
     getCategoryRelevantItems,
     getRecentItems,

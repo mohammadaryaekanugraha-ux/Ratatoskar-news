@@ -1,6 +1,7 @@
 // ==========================================
 // VISITOR COUNTER BERBASIS SUPABASE
-// Fallback otomatis ke localStorage jika gagal/offline
+// Prioritas: RPC atomic increment_visitor()
+// Fallback: SELECT + UPDATE -> localStorage
 // ==========================================
 function renderVisitorCount(visitorElement, total) {
   visitorElement.textContent = Number(total).toLocaleString('id-ID') + ' Pengunjung';
@@ -24,7 +25,18 @@ async function updateAndShowVisitorCount() {
   }
 
   try {
-    // 1. Ambil total pengunjung saat ini (id = 1)
+    // 1. Coba fungsi RPC atomic increment_visitor() (aman dari race condition & manipulasi)
+    if (typeof client.rpc === 'function') {
+      const { data: rpcTotal, error: rpcError } = await client.rpc('increment_visitor');
+      if (!rpcError && rpcTotal !== null && rpcTotal !== undefined && Number.isFinite(Number(rpcTotal))) {
+        const finalTotal = Number(rpcTotal);
+        localStorage.setItem('uts_visitor_count', finalTotal);
+        renderVisitorCount(visitorElement, finalTotal);
+        return;
+      }
+    }
+
+    // 2. Fallback: SELECT + UPDATE tabel visitors (id = 1) jika RPC belum dibuat
     const { data, error } = await client
       .from('visitors')
       .select('total')
@@ -40,7 +52,6 @@ async function updateAndShowVisitorCount() {
     const currentTotal = Number(data.total) || 0;
     const newTotal = currentTotal + 1;
 
-    // 2. Simpan angka terbaru ke Supabase
     const { data: updated, error: updateError } = await client
       .from('visitors')
       .update({ total: newTotal })
@@ -54,7 +65,6 @@ async function updateAndShowVisitorCount() {
       return;
     }
 
-    // 3. Sinkronkan cache lokal dan tampilkan ke elemen HTML
     const finalTotal = Number(updated.total);
     localStorage.setItem('uts_visitor_count', finalTotal);
     renderVisitorCount(visitorElement, finalTotal);
