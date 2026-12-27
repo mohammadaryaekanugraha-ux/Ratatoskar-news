@@ -61,20 +61,36 @@ body {
   font-size: .8rem;
   max-width: 420px;
   white-space: nowrap;
+  gap: .5rem;
 }
 .ticker-label {
   font-size: .7rem;
   font-weight: 700;
   color: var(--accent-color);
   letter-spacing: .5px;
+  flex-shrink: 0;
+  white-space: nowrap;
+  position: relative;
+  z-index: 2;
 }
 .ticker-track {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
+  white-space: nowrap;
   color: rgba(255,255,255,.9);
-  animation: tickerMove 20s linear infinite;
+}
+.ticker-track > span {
+  display: inline-block;
+  padding-left: 100%;
+  white-space: nowrap;
+  animation: tickerMove 25s linear infinite;
+}
+.news-ticker:hover .ticker-track > span {
+  animation-play-state: paused;
 }
 @keyframes tickerMove {
-  0%   { transform: translateX(100%); }
+  0%   { transform: translateX(0); }
   100% { transform: translateX(-100%); }
 }
 
@@ -86,19 +102,24 @@ body {
   top: var(--navbar-h);
   z-index: 99;
 }
-.kategori-scroll { scrollbar-width: none; }
+.kategori-scroll {
+  scrollbar-width: none;
+  flex: 1 1 auto;
+  min-width: 0;
+}
 .kategori-scroll::-webkit-scrollbar { display: none; }
 
 .btn-kategori {
-  font-size: .78rem;
+  font-size: .76rem;
   font-weight: 600;
   white-space: nowrap;
   border-radius: 20px;
-  padding: .3rem 1rem;
+  padding: .28rem .75rem;
   border: 1.5px solid #dee2e6;
   background: #fff;
   color: #444;
   transition: all .2s;
+  flex-shrink: 0;
 }
 .btn-kategori:hover,
 .btn-kategori.active {
@@ -494,16 +515,15 @@ body {
 
 /* ── 15. Search Bar & Detail Modal ── */
 .news-search-form {
-  min-width: 240px;
-  max-width: 320px;
   width: 100%;
+  max-width: 100%;
 }
 .detail-cover-img {
   max-height: 360px;
   object-fit: cover;
 }
-@media (min-width: 992px) {
+@media (min-width: 1200px) {
   .news-search-form {
-    width: 280px;
+    width: 230px;
   }
 }

@@ -44,6 +44,16 @@
     if (pubDateEl) pubDateEl.value = new Date().toISOString().slice(0, 10);
   }
 
+  function isValidArticleLink(rawUrl) {
+    const value = String(rawUrl || '').trim();
+    return value === '' || value === '#' || /^https?:\/\//i.test(value);
+  }
+
+  function isValidImageUrl(rawUrl) {
+    const value = String(rawUrl || '').trim();
+    return value === '' || /^https?:\/\//i.test(value);
+  }
+
   function formatDateInput(dateStr) {
     if (!dateStr) return new Date().toISOString().slice(0, 10);
     const d = new Date(dateStr);
@@ -188,12 +198,24 @@
 
         const idVal = document.getElementById('admin-news-id').value.trim();
         const pubDateVal = document.getElementById('admin-news-pubdate').value;
+        const linkVal = document.getElementById('admin-news-link').value.trim();
+        const imageVal = document.getElementById('admin-news-image').value.trim();
+
+        if (!isValidArticleLink(linkVal)) {
+          showAlert('URL sumber harus diawali http://, https://, atau diisi #.', 'warning');
+          return;
+        }
+        if (!isValidImageUrl(imageVal)) {
+          showAlert('URL gambar harus diawali http:// atau https://.', 'warning');
+          return;
+        }
+
         const payload = {
           title: document.getElementById('admin-news-title').value.trim(),
           category: document.getElementById('admin-news-category').value,
           source: document.getElementById('admin-news-source').value.trim() || 'Ratatoskar News',
-          link: document.getElementById('admin-news-link').value.trim() || '#',
-          image: document.getElementById('admin-news-image').value.trim(),
+          link: linkVal || '#',
+          image: imageVal,
           description: document.getElementById('admin-news-description').value.trim(),
           pub_date: pubDateVal ? `${pubDateVal}T08:00:00+07:00` : new Date().toISOString(),
         };

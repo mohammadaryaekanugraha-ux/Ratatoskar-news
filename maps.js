@@ -26,7 +26,7 @@ function initMap() {
     {
       subdomains: '0123',
       maxZoom: 20,
-      attribution: '&copy; <a href="https://maps.google.com" target="_blank">Google Maps</a>',
+      attribution: '&copy; <a href="https://maps.google.com" target="_blank" rel="noopener noreferrer">Google Maps</a>',
     }
   );
 
@@ -37,7 +37,7 @@ function initMap() {
     {
       subdomains: '0123',
       maxZoom: 20,
-      attribution: '&copy; <a href="https://maps.google.com" target="_blank">Google Maps</a>',
+      attribution: '&copy; <a href="https://maps.google.com" target="_blank" rel="noopener noreferrer">Google Maps</a>',
     }
   );
 
