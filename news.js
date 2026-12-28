@@ -21,6 +21,8 @@ let currentQuery = DEFAULT_NEWS_QUERY;
 let latestNewsRequestId = 0;
 let activeItems = [];
 let activeSearchKeyword = '';
+let currentGridStartIdx = 0;
+let currentGridVisibleCount = TOTAL_GRID;
 
 // ── Utilitas ──────────────────────────────────────────
 function escHtml(s) {
@@ -60,7 +62,8 @@ function getFallbackImage(title, index) {
 // Ekstrak gambar dari konten RSS – Google News biasanya tidak punya gambar,
 // sehingga kita langsung pakai gambar fallback Unsplash yang konsisten & berkualitas.
 function extractImage(item, index) {
-  if (item._img) return item._img;
+  const directImg = getSafeExternalUrl(item._img);
+  if (directImg) return directImg;
 
   // Coba dulu dari content:encoded atau description
   const rawDesc = (item.querySelector('description') || {}).textContent || '';
@@ -69,16 +72,22 @@ function extractImage(item, index) {
 
   // Cari URL gambar di dalam teks RSS
   const imgMatch = raw.match(/src=["'](https?:\/\/[^"']+\.(jpg|jpeg|png|webp)[^"']*)/i);
-  if (imgMatch && imgMatch[1]) return imgMatch[1];
+  if (imgMatch && imgMatch[1]) {
+    const safeMatched = getSafeExternalUrl(imgMatch[1]);
+    if (safeMatched) return safeMatched;
+  }
 
   // Coba media:content atau enclosure
   const media = item.querySelector('content[medium="image"], content[url]');
   if (media) {
-    const url = media.getAttribute('url') || media.getAttribute('src');
-    if (url) return url;
+    const safeMedia = getSafeExternalUrl(media.getAttribute('url') || media.getAttribute('src'));
+    if (safeMedia) return safeMedia;
   }
   const encl = item.querySelector('enclosure[type^="image"]');
-  if (encl && encl.getAttribute('url')) return encl.getAttribute('url');
+  if (encl) {
+    const safeEncl = getSafeExternalUrl(encl.getAttribute('url'));
+    if (safeEncl) return safeEncl;
+  }
 
   // Fallback: gambar Unsplash berkualitas
   const title = (item.querySelector('title') || {}).textContent || '';
@@ -211,13 +220,32 @@ function renderSlider(items) {
 }
 
 // ── Render Grid Berita ────────────────────────────────
-function renderGrid(items, startIdx = 0) {
+function updateLoadMoreButton(totalAvailable, shownCount) {
+  const wrap = document.getElementById('load-more-wrap');
+  const btn = document.getElementById('btn-load-more');
+  if (!wrap || !btn) return;
+
+  const remaining = Math.max(0, totalAvailable - shownCount);
+  if (remaining > 0) {
+    btn.textContent = `Muat Lebih Banyak (${remaining} lagi)`;
+    wrap.classList.remove('d-none');
+  } else {
+    wrap.classList.add('d-none');
+  }
+}
+
+function renderGrid(items, startIdx = 0, visibleCount = TOTAL_GRID) {
   const container = document.getElementById('news-container');
   if (!container) return;
 
-  const cards = items.slice(startIdx, startIdx + TOTAL_GRID);
+  currentGridStartIdx = startIdx;
+  currentGridVisibleCount = visibleCount;
+
+  const totalAvailable = Math.max(0, items.length - startIdx);
+  const cards = items.slice(startIdx, startIdx + visibleCount);
   if (!cards.length) {
     container.innerHTML = '<div class="col-12"><p class="text-muted">Tidak ada artikel.</p></div>';
+    updateLoadMoreButton(0, 0);
     return;
   }
 
@@ -253,15 +281,18 @@ function renderGrid(items, startIdx = 0) {
         </div>
       </div>`;
   }).join('');
+
+  updateLoadMoreButton(totalAvailable, cards.length);
 }
 
 function renderNewsResults(items) {
   activeItems = items;
+  currentGridVisibleCount = TOTAL_GRID;
   const sliderCount = items.length > 1
     ? Math.min(TOTAL_SLIDE, items.length - 1)
     : items.length;
   renderSlider(items.slice(0, sliderCount));
-  renderGrid(items, sliderCount < items.length ? sliderCount : 0);
+  renderGrid(items, sliderCount < items.length ? sliderCount : 0, currentGridVisibleCount);
 }
 
 // ── Render Sidebar Berita ─────────────────────────────
@@ -414,7 +445,8 @@ async function loadNews(query) {
   const spinner = document.getElementById('news-spinner');
   if (spinner) spinner.classList.remove('d-none');
 
-  // Reset grid ke skeleton
+  // Reset grid ke skeleton & sembunyikan tombol Muat Lebih Banyak
+  updateLoadMoreButton(0, 0);
   const container = document.getElementById('news-container');
   if (container) {
     container.innerHTML = Array(4).fill(0).map(() => `
@@ -576,6 +608,7 @@ async function performSearch(keyword) {
 
     const combined = [...supabaseMatches, ...localMatches];
     if (!combined.length) {
+      updateLoadMoreButton(0, 0);
       if (container) {
         container.innerHTML = `
           <div class="col-12">
@@ -653,6 +686,23 @@ document.addEventListener('DOMContentLoaded', () => {
       loadNews(btn.dataset.q);
     });
   });
+
+  // Tombol Muat Lebih Banyak (Pagination)
+  const loadMoreBtn = document.getElementById('btn-load-more');
+  if (loadMoreBtn) {
+    loadMoreBtn.addEventListener('click', () => {
+      const nextCount = currentGridVisibleCount + TOTAL_GRID;
+      const alertBanner = document.querySelector('#news-container > .col-12 > .alert-info');
+      const bannerHtml = alertBanner ? alertBanner.parentElement.outerHTML : '';
+      renderGrid(activeItems, currentGridStartIdx, nextCount);
+      if (bannerHtml) {
+        const container = document.getElementById('news-container');
+        if (container) container.insertAdjacentHTML('afterbegin', bannerHtml);
+        const resetBtn = document.getElementById('btn-reset-search');
+        if (resetBtn) resetBtn.addEventListener('click', () => performSearch(''));
+      }
+    });
+  }
 
   // Pencarian berita
   const searchForm = document.getElementById('news-search-form');

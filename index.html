@@ -4,6 +4,29 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Ratatoskar News – Portal Berita & Media Terkini</title>
+  <meta name="description" content="Ratatoskar News adalah portal berita Indonesia terkini yang menyajikan informasi Teknologi, Olahraga, Ekonomi, Hiburan, Politik, Sains, Sosial, dan Pendidikan.">
+  <meta name="theme-color" content="#d00000">
+
+  <!-- Open Graph / Social Preview -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Ratatoskar News">
+  <meta property="og:title" content="Ratatoskar News – Portal Berita & Media Terkini">
+  <meta property="og:description" content="Berita Indonesia terkini lintas kategori lengkap dengan pencarian cepat, arsip berita, statistik kategori, galeri dokumentasi, dan peta lokasi redaksi.">
+  <meta property="og:image" content="https://images.unsplash.com/photo-1504711434969-e33886168f5c?w=1200&q=80">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Ratatoskar News – Portal Berita & Media Terkini">
+  <meta name="twitter:description" content="Portal berita Indonesia terkini dengan arsip interaktif, statistik kategori, dan pembaruan real-time.">
+  <meta name="twitter:image" content="https://images.unsplash.com/photo-1504711434969-e33886168f5c?w=1200&q=80">
+
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem('ratatoskar-theme') === 'dark') {
+          document.documentElement.setAttribute('data-bs-theme', 'dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23d00000'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='34' font-family='Arial,sans-serif' font-weight='700' fill='%23ffffff'%3ER%3C/text%3E%3C/svg%3E">
 
   <!-- 1. Bootstrap 5 CSS (File Lokal) -->
@@ -25,7 +48,7 @@
   <link rel="stylesheet" href="glightbox.min.css" />
 
   <!-- 7. Custom CSS -->
-  <link rel="stylesheet" href="style.css?v=20261227-layout">
+  <link rel="stylesheet" href="style.css?v=20261228-polish">
 </head>
 <body>
 
@@ -54,7 +77,10 @@
           <li class="nav-item"><a class="nav-link" href="#berita-utama">Berita</a></li>
           <li class="nav-item"><a class="nav-link" href="#map-section">Lokasi</a></li>
           <li class="nav-item"><a class="nav-link" href="#visitor-section">Pengunjung</a></li>
-          <li class="nav-item ms-lg-2">
+          <li class="nav-item ms-lg-2 d-flex align-items-center gap-2">
+            <button type="button" id="theme-toggle" class="btn btn-outline-light btn-sm rounded-circle theme-toggle-btn" title="Aktifkan Mode Gelap" aria-label="Ganti tema terang/gelap">
+              <i class="fa-solid fa-moon" id="theme-toggle-icon"></i>
+            </button>
             <button type="button" class="btn btn-warning btn-sm fw-semibold rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#adminNewsModal">
               <i class="fa-solid fa-pen-to-square me-1"></i> Kelola
             </button>
@@ -176,6 +202,13 @@
               </div>
             </div>
           </div>
+        </div>
+
+        <!-- Pagination / Muat Lebih Banyak -->
+        <div class="text-center mt-4 d-none" id="load-more-wrap">
+          <button type="button" class="btn btn-outline-danger rounded-pill px-4 fw-semibold" id="btn-load-more">
+            Muat Lebih Banyak
+          </button>
         </div>
       </div>
 
@@ -618,7 +651,7 @@
   <script src="news-config.js?v=20261223-supabase"></script>
   <script src="visitor.js?v=20261226-portal"></script>
   <script src="news-service.js?v=20261226-portal"></script>
-  <script src="news.js?v=20261226-portal"></script>
+  <script src="news.js?v=20261228-polish"></script>
   <script src="admin.js?v=20261228-catlabel"></script>
 
   <!-- Inisialisasi Swiper, Chart.js, DataTables, dan GLightbox -->
@@ -738,6 +771,69 @@
           selector: ".glightbox",
           loop: true,
           touchNavigation: true
+        });
+      }
+
+      // 4. Dark Mode Toggle (tersimpan di localStorage)
+      function applyChartTheme(isDark) {
+        const chart = window.__kategoriChart;
+        if (!chart) return;
+        const textColor = isDark ? "#e5e7eb" : "#495057";
+        const gridColor = isDark ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.08)";
+        chart.options.plugins = chart.options.plugins || {};
+        chart.options.plugins.legend = chart.options.plugins.legend || {};
+        chart.options.plugins.legend.labels = chart.options.plugins.legend.labels || {};
+        chart.options.plugins.legend.labels.color = textColor;
+
+        chart.options.scales = chart.options.scales || {};
+        chart.options.scales.x = chart.options.scales.x || {};
+        chart.options.scales.x.ticks = chart.options.scales.x.ticks || {};
+        chart.options.scales.x.grid = chart.options.scales.x.grid || {};
+        chart.options.scales.x.ticks.color = textColor;
+        chart.options.scales.x.grid.color = gridColor;
+
+        chart.options.scales.y = chart.options.scales.y || {};
+        chart.options.scales.y.ticks = chart.options.scales.y.ticks || {};
+        chart.options.scales.y.title = chart.options.scales.y.title || {};
+        chart.options.scales.y.grid = chart.options.scales.y.grid || {};
+        chart.options.scales.y.ticks.color = textColor;
+        chart.options.scales.y.title.color = textColor;
+        chart.options.scales.y.grid.color = gridColor;
+        chart.update("none");
+      }
+
+      function syncThemeUI(isDark) {
+        const icon = document.getElementById("theme-toggle-icon");
+        const btn = document.getElementById("theme-toggle");
+        if (icon) {
+          icon.className = isDark ? "fa-solid fa-sun text-warning" : "fa-solid fa-moon";
+        }
+        if (btn) {
+          btn.title = isDark ? "Aktifkan Mode Terang" : "Aktifkan Mode Gelap";
+          btn.setAttribute("aria-pressed", String(isDark));
+        }
+        const metaTheme = document.querySelector('meta[name="theme-color"]');
+        if (metaTheme) metaTheme.setAttribute("content", isDark ? "#121417" : "#d00000");
+        applyChartTheme(isDark);
+      }
+
+      const isInitialDark = document.documentElement.getAttribute("data-bs-theme") === "dark";
+      syncThemeUI(isInitialDark);
+
+      const themeToggleBtn = document.getElementById("theme-toggle");
+      if (themeToggleBtn) {
+        themeToggleBtn.addEventListener("click", function () {
+          const currentlyDark = document.documentElement.getAttribute("data-bs-theme") === "dark";
+          const nextDark = !currentlyDark;
+          if (nextDark) {
+            document.documentElement.setAttribute("data-bs-theme", "dark");
+          } else {
+            document.documentElement.removeAttribute("data-bs-theme");
+          }
+          try {
+            localStorage.setItem("ratatoskar-theme", nextDark ? "dark" : "light");
+          } catch (e) {}
+          syncThemeUI(nextDark);
         });
       }
     });
