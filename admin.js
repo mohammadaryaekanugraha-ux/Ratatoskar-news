@@ -54,6 +54,34 @@
     return value === '' || /^https?:\/\//i.test(value);
   }
 
+  const CATEGORY_LABELS = {
+    'berita indonesia terbaru': 'Terkini',
+    'berita terkini indonesia': 'Terkini',
+    'terkini': 'Terkini',
+    'teknologi': 'Teknologi',
+    'olahraga indonesia': 'Olahraga',
+    'olahraga': 'Olahraga',
+    'ekonomi bisnis': 'Ekonomi',
+    'ekonomi': 'Ekonomi',
+    'hiburan selebriti': 'Hiburan',
+    'hiburan': 'Hiburan',
+    'politik nasional': 'Politik',
+    'politik': 'Politik',
+    'sains kesehatan': 'Sains',
+    'sains': 'Sains',
+    'sosial indonesia': 'Sosial',
+    'sosial': 'Sosial',
+    'pendidikan kampus': 'Pendidikan',
+    'pendidikan': 'Pendidikan',
+  };
+
+  function formatCategoryLabel(category) {
+    const key = String(category || '').toLowerCase().trim();
+    if (!key) return '-';
+    if (CATEGORY_LABELS[key]) return CATEGORY_LABELS[key];
+    return key.charAt(0).toUpperCase() + key.slice(1);
+  }
+
   function formatDateInput(dateStr) {
     if (!dateStr) return new Date().toISOString().slice(0, 10);
     const d = new Date(dateStr);
@@ -77,7 +105,7 @@
           <div class="fw-semibold text-truncate" style="max-width: 340px;" title="${esc(row.title)}">${esc(row.title)}</div>
           <small class="text-muted">${esc(row.source || 'Ratatoskar News')}</small>
         </td>
-        <td><span class="badge bg-light text-dark border">${esc(row.category || '-')}</span></td>
+        <td><span class="badge bg-light text-dark border">${esc(formatCategoryLabel(row.category))}</span></td>
         <td class="small text-nowrap">${esc(formatDateInput(row.pub_date || row.created_at))}</td>
         <td class="text-end text-nowrap">
           <button type="button" class="btn btn-sm btn-outline-primary me-1" data-admin-edit="${esc(row.id)}" title="Edit">
