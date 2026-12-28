@@ -554,6 +554,10 @@ body {
   color: var(--text-main);
 }
 
+[data-bs-theme="dark"] .custom-navbar {
+  background: linear-gradient(135deg, #5e0000 0%, #8a0000 100%) !important;
+}
+
 [data-bs-theme="dark"] .kategori-bar,
 [data-bs-theme="dark"] .modern-card-header {
   background: #181b20;

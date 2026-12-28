@@ -48,7 +48,7 @@
   <link rel="stylesheet" href="glightbox.min.css" />
 
   <!-- 7. Custom CSS -->
-  <link rel="stylesheet" href="style.css?v=20261228-polish">
+  <link rel="stylesheet" href="style.css?v=20261228-darkfix">
 </head>
 <body>
 
@@ -78,8 +78,8 @@
           <li class="nav-item"><a class="nav-link" href="#map-section">Lokasi</a></li>
           <li class="nav-item"><a class="nav-link" href="#visitor-section">Pengunjung</a></li>
           <li class="nav-item ms-lg-2 d-flex align-items-center gap-2">
-            <button type="button" id="theme-toggle" class="btn btn-outline-light btn-sm rounded-circle theme-toggle-btn" title="Aktifkan Mode Gelap" aria-label="Ganti tema terang/gelap">
-              <i class="fa-solid fa-moon" id="theme-toggle-icon"></i>
+            <button type="button" id="theme-toggle" class="btn btn-outline-light btn-sm rounded-circle theme-toggle-btn" title="Mode Terang (klik untuk Mode Gelap)" aria-label="Ganti tema terang/gelap">
+              <i class="fa-solid fa-sun text-warning" id="theme-toggle-icon"></i>
             </button>
             <button type="button" class="btn btn-warning btn-sm fw-semibold rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#adminNewsModal">
               <i class="fa-solid fa-pen-to-square me-1"></i> Kelola
@@ -677,144 +677,182 @@
 
     document.addEventListener("DOMContentLoaded", function () {
       // 1. Inisialisasi Chart.js (Statistik Berita per Kategori)
-      const chartCanvas = document.getElementById("chartKategoriBerita");
-      const chartKeys = [
-        "berita indonesia terbaru",
-        "teknologi",
-        "olahraga indonesia",
-        "ekonomi bisnis",
-        "hiburan selebriti",
-        "politik nasional",
-        "sains kesehatan",
-        "sosial indonesia",
-        "pendidikan kampus"
-      ];
-      const chartLabels = ["Terkini", "Teknologi", "Olahraga", "Ekonomi", "Hiburan", "Politik", "Sains", "Sosial", "Pendidikan"];
+      try {
+        const chartCanvas = document.getElementById("chartKategoriBerita");
+        const chartKeys = [
+          "berita indonesia terbaru",
+          "teknologi",
+          "olahraga indonesia",
+          "ekonomi bisnis",
+          "hiburan selebriti",
+          "politik nasional",
+          "sains kesehatan",
+          "sosial indonesia",
+          "pendidikan kampus"
+        ];
+        const chartLabels = ["Terkini", "Teknologi", "Olahraga", "Ekonomi", "Hiburan", "Politik", "Sains", "Sosial", "Pendidikan"];
 
-      if (chartCanvas && typeof Chart !== "undefined") {
-        window.__kategoriChart = new Chart(chartCanvas, {
-          type: "bar",
-          data: {
-            labels: chartLabels,
-            datasets: [{
-              label: "Jumlah Pembaca (ribu)",
-              data: [42, 35, 31, 28, 24, 29, 19, 22, 18],
-              backgroundColor: [
-                "rgba(208, 0, 0, 0.85)",
-                "rgba(37, 99, 235, 0.85)",
-                "rgba(22, 163, 74, 0.85)",
-                "rgba(234, 179, 8, 0.85)",
-                "rgba(168, 85, 247, 0.85)",
-                "rgba(220, 38, 38, 0.85)",
-                "rgba(6, 182, 212, 0.85)",
-                "rgba(249, 115, 22, 0.85)",
-                "rgba(79, 70, 229, 0.85)"
-              ],
-              borderRadius: 6,
-              borderSkipped: false
-            }]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-              legend: {
-                display: true,
-                position: "top"
-              }
+        if (chartCanvas && typeof Chart !== "undefined") {
+          window.__kategoriChart = new Chart(chartCanvas, {
+            type: "bar",
+            data: {
+              labels: chartLabels,
+              datasets: [{
+                label: "Jumlah Pembaca (ribu)",
+                data: [42, 35, 31, 28, 24, 29, 19, 22, 18],
+                backgroundColor: [
+                  "rgba(208, 0, 0, 0.85)",
+                  "rgba(37, 99, 235, 0.85)",
+                  "rgba(22, 163, 74, 0.85)",
+                  "rgba(234, 179, 8, 0.85)",
+                  "rgba(168, 85, 247, 0.85)",
+                  "rgba(220, 38, 38, 0.85)",
+                  "rgba(6, 182, 212, 0.85)",
+                  "rgba(249, 115, 22, 0.85)",
+                  "rgba(79, 70, 229, 0.85)"
+                ],
+                borderRadius: 6,
+                borderSkipped: false
+              }]
             },
-            scales: {
-              y: {
-                beginAtZero: true,
-                ticks: { precision: 0 },
-                title: {
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: {
                   display: true,
-                  text: "Pembaca (x1.000)"
+                  position: "top"
+                }
+              },
+              scales: {
+                y: {
+                  beginAtZero: true,
+                  ticks: { precision: 0 },
+                  title: {
+                    display: true,
+                    text: "Pembaca (x1.000)"
+                  }
                 }
               }
             }
+          });
+        }
+
+        window.updateCategoryChart = function (countsByCategory, sourceLabel) {
+          const chart = window.__kategoriChart;
+          if (!chart || !countsByCategory) return;
+
+          const values = chartKeys.map(key => Number(countsByCategory[key]) || 0);
+          const total = values.reduce((sum, v) => sum + v, 0);
+          if (total === 0) return;
+
+          chart.data.datasets[0].data = values;
+          chart.data.datasets[0].label = "Jumlah Berita (Supabase)";
+          chart.options.scales.y.title.text = "Jumlah Artikel";
+          chart.update();
+
+          const badge = document.getElementById("chart-source-badge");
+          if (badge && sourceLabel) {
+            badge.textContent = sourceLabel;
+            badge.className = "badge bg-success-subtle text-success border border-success-subtle rounded-pill small";
           }
-        });
+        };
+      } catch (err) {
+        console.warn("Chart.js init error:", err);
       }
 
-      window.updateCategoryChart = function (countsByCategory, sourceLabel) {
-        const chart = window.__kategoriChart;
-        if (!chart || !countsByCategory) return;
-
-        const values = chartKeys.map(key => Number(countsByCategory[key]) || 0);
-        const total = values.reduce((sum, v) => sum + v, 0);
-        if (total === 0) return;
-
-        chart.data.datasets[0].data = values;
-        chart.data.datasets[0].label = "Jumlah Berita (Supabase)";
-        chart.options.scales.y.title.text = "Jumlah Artikel";
-        chart.update();
-
-        const badge = document.getElementById("chart-source-badge");
-        if (badge && sourceLabel) {
-          badge.textContent = sourceLabel;
-          badge.className = "badge bg-success-subtle text-success border border-success-subtle rounded-pill small";
-        }
-      };
-
       // 2. Inisialisasi DataTables
-      if (document.getElementById("tabelArsipBerita") && typeof DataTable !== "undefined") {
-        window.__arsipTable = new DataTable("#tabelArsipBerita", {
-          pageLength: 5,
-          lengthMenu: [5, 10, 25, 50]
-        });
+      try {
+        if (document.getElementById("tabelArsipBerita") && typeof DataTable !== "undefined") {
+          window.__arsipTable = new DataTable("#tabelArsipBerita", {
+            pageLength: 5,
+            lengthMenu: [5, 10, 25, 50]
+          });
+        }
+      } catch (err) {
+        console.warn("DataTables init error:", err);
       }
 
       // 3. Inisialisasi GLightbox
-      if (typeof GLightbox !== "undefined") {
-        GLightbox({
-          selector: ".glightbox",
-          loop: true,
-          touchNavigation: true
-        });
+      try {
+        if (typeof GLightbox !== "undefined") {
+          GLightbox({
+            selector: ".glightbox",
+            loop: true,
+            touchNavigation: true
+          });
+        }
+      } catch (err) {
+        console.warn("GLightbox init error:", err);
       }
 
-      // 4. Dark Mode Toggle (tersimpan di localStorage)
-      function applyChartTheme(isDark) {
-        const chart = window.__kategoriChart;
-        if (!chart) return;
-        const textColor = isDark ? "#e5e7eb" : "#495057";
-        const gridColor = isDark ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.08)";
-        chart.options.plugins = chart.options.plugins || {};
-        chart.options.plugins.legend = chart.options.plugins.legend || {};
-        chart.options.plugins.legend.labels = chart.options.plugins.legend.labels || {};
-        chart.options.plugins.legend.labels.color = textColor;
-
-        chart.options.scales = chart.options.scales || {};
-        chart.options.scales.x = chart.options.scales.x || {};
-        chart.options.scales.x.ticks = chart.options.scales.x.ticks || {};
-        chart.options.scales.x.grid = chart.options.scales.x.grid || {};
-        chart.options.scales.x.ticks.color = textColor;
-        chart.options.scales.x.grid.color = gridColor;
-
-        chart.options.scales.y = chart.options.scales.y || {};
-        chart.options.scales.y.ticks = chart.options.scales.y.ticks || {};
-        chart.options.scales.y.title = chart.options.scales.y.title || {};
-        chart.options.scales.y.grid = chart.options.scales.y.grid || {};
-        chart.options.scales.y.ticks.color = textColor;
-        chart.options.scales.y.title.color = textColor;
-        chart.options.scales.y.grid.color = gridColor;
-        chart.update("none");
+      if (typeof window.__applyRatatoskarChartTheme === "function") {
+        window.__applyRatatoskarChartTheme(document.documentElement.getAttribute("data-bs-theme") === "dark");
       }
+    });
+  </script>
+
+  <!-- Script Dark Mode Independen (tidak terblokir oleh plugin lain) -->
+  <script>
+    (function () {
+      window.__applyRatatoskarChartTheme = function (isDark) {
+        try {
+          const chart = window.__kategoriChart;
+          if (!chart) return;
+          const textColor = isDark ? "#e5e7eb" : "#495057";
+          const gridColor = isDark ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.08)";
+          chart.options.plugins = chart.options.plugins || {};
+          chart.options.plugins.legend = chart.options.plugins.legend || {};
+          chart.options.plugins.legend.labels = chart.options.plugins.legend.labels || {};
+          chart.options.plugins.legend.labels.color = textColor;
+
+          chart.options.scales = chart.options.scales || {};
+          chart.options.scales.x = chart.options.scales.x || {};
+          chart.options.scales.x.ticks = chart.options.scales.x.ticks || {};
+          chart.options.scales.x.grid = chart.options.scales.x.grid || {};
+          chart.options.scales.x.ticks.color = textColor;
+          chart.options.scales.x.grid.color = gridColor;
+
+          chart.options.scales.y = chart.options.scales.y || {};
+          chart.options.scales.y.ticks = chart.options.scales.y.ticks || {};
+          chart.options.scales.y.title = chart.options.scales.y.title || {};
+          chart.options.scales.y.grid = chart.options.scales.y.grid || {};
+          chart.options.scales.y.ticks.color = textColor;
+          chart.options.scales.y.title.color = textColor;
+          chart.options.scales.y.grid.color = gridColor;
+          chart.update("none");
+        } catch (err) {
+          console.warn("Chart theme update error:", err);
+        }
+      };
 
       function syncThemeUI(isDark) {
         const icon = document.getElementById("theme-toggle-icon");
         const btn = document.getElementById("theme-toggle");
         if (icon) {
-          icon.className = isDark ? "fa-solid fa-sun text-warning" : "fa-solid fa-moon";
+          icon.className = isDark ? "fa-solid fa-moon text-warning" : "fa-solid fa-sun text-warning";
         }
         if (btn) {
-          btn.title = isDark ? "Aktifkan Mode Terang" : "Aktifkan Mode Gelap";
+          btn.title = isDark ? "Mode Gelap (klik untuk Mode Terang)" : "Mode Terang (klik untuk Mode Gelap)";
           btn.setAttribute("aria-pressed", String(isDark));
         }
         const metaTheme = document.querySelector('meta[name="theme-color"]');
         if (metaTheme) metaTheme.setAttribute("content", isDark ? "#121417" : "#d00000");
-        applyChartTheme(isDark);
+        window.__applyRatatoskarChartTheme(isDark);
+      }
+
+      function toggleTheme() {
+        const currentlyDark = document.documentElement.getAttribute("data-bs-theme") === "dark";
+        const nextDark = !currentlyDark;
+        if (nextDark) {
+          document.documentElement.setAttribute("data-bs-theme", "dark");
+        } else {
+          document.documentElement.removeAttribute("data-bs-theme");
+        }
+        try {
+          localStorage.setItem("ratatoskar-theme", nextDark ? "dark" : "light");
+        } catch (e) {}
+        syncThemeUI(nextDark);
       }
 
       const isInitialDark = document.documentElement.getAttribute("data-bs-theme") === "dark";
@@ -822,21 +860,9 @@
 
       const themeToggleBtn = document.getElementById("theme-toggle");
       if (themeToggleBtn) {
-        themeToggleBtn.addEventListener("click", function () {
-          const currentlyDark = document.documentElement.getAttribute("data-bs-theme") === "dark";
-          const nextDark = !currentlyDark;
-          if (nextDark) {
-            document.documentElement.setAttribute("data-bs-theme", "dark");
-          } else {
-            document.documentElement.removeAttribute("data-bs-theme");
-          }
-          try {
-            localStorage.setItem("ratatoskar-theme", nextDark ? "dark" : "light");
-          } catch (e) {}
-          syncThemeUI(nextDark);
-        });
+        themeToggleBtn.addEventListener("click", toggleTheme);
       }
-    });
+    })();
   </script>
 
 </body>
