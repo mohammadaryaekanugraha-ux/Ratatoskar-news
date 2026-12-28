@@ -3,7 +3,7 @@
   const config = window.RatatoskarNewsConfig;
   const memoryCache = new Map();
 
-  function createFeedItem({ id, title, link, pubDate, source, image, description, category, sourceQuery }) {
+  function createFeedItem({ id, title, link, pubDate, source, image, description, category, sourceQuery, views }) {
     const values = {
       title: title || '',
       link: link || '#',
@@ -17,6 +17,7 @@
       _img: image || '',
       _category: category || '',
       _sourceQuery: sourceQuery || '',
+      _views: Number.isFinite(Number(views)) ? Number(views) : 0,
       querySelector(selector) {
         return values[selector] !== undefined ? { textContent: values[selector] } : null;
       },
@@ -200,7 +201,49 @@
       description: row.description,
       category: row.category || '',
       sourceQuery: 'supabase',
+      views: row.views,
     }));
+  }
+
+  async function incrementNewsView(articleId) {
+    const client = window.supabaseClient;
+    if (!client || articleId === null || articleId === undefined || typeof client.rpc !== 'function') {
+      return { views: null, error: null };
+    }
+    const { data, error } = await client.rpc('increment_news_views', {
+      article_id: Number(articleId),
+    });
+    if (error) {
+      console.warn('[Ratatoskar News] Gagal menambah views artikel:', error.message);
+      return { views: null, error };
+    }
+    clearNewsCache();
+    return { views: data !== null && data !== undefined ? Number(data) : null, error: null };
+  }
+
+  async function getPopularNewsFromSupabase(limit = 5) {
+    const client = window.supabaseClient;
+    if (!client) return [];
+
+    let { data, error } = await client
+      .from('news')
+      .select('*')
+      .order('views', { ascending: false })
+      .order('created_at', { ascending: false })
+      .limit(limit);
+
+    // Fallback jika kolom views belum ditambahkan di Supabase
+    if (error) {
+      const fallback = await client
+        .from('news')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(limit);
+      if (fallback.error) return [];
+      data = fallback.data;
+    }
+
+    return Array.isArray(data) ? mapSupabaseRowsToFeedItems(data) : [];
   }
 
   function clearNewsCache() {
@@ -231,20 +274,35 @@
     const client = window.supabaseClient;
     if (!client) return null;
 
-    const { data, error } = await client
+    let hasViewsColumn = true;
+    let { data, error } = await client
       .from('news')
-      .select('category');
+      .select('category, views');
 
-    if (error || !Array.isArray(data) || !data.length) {
+    if (error) {
+      hasViewsColumn = false;
+      const fallback = await client
+        .from('news')
+        .select('category');
+      if (fallback.error) return null;
+      data = fallback.data;
+    }
+
+    if (!Array.isArray(data) || !data.length) {
       return null;
     }
 
     const counts = {};
+    const viewsByCategory = {};
+    let totalViews = 0;
     data.forEach(row => {
       const key = String(row.category || config.defaultQuery).toLowerCase().trim();
       counts[key] = (counts[key] || 0) + 1;
+      const v = hasViewsColumn ? (Number(row.views) || 0) : 0;
+      viewsByCategory[key] = (viewsByCategory[key] || 0) + v;
+      totalViews += v;
     });
-    return counts;
+    return { counts, viewsByCategory, totalViews, hasViewsColumn };
   }
 
   async function createNewsInSupabase(payload) {
@@ -379,6 +437,8 @@
   window.RatatoskarNewsService = {
     fetchNews,
     getNewsFromSupabase,
+    getPopularNewsFromSupabase,
+    incrementNewsView,
     searchNewsInSupabase,
     getCategoryCountsFromSupabase,
     createNewsInSupabase,

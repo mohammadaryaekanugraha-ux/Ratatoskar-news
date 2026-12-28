@@ -137,3 +137,27 @@ where title = 'Timnas Indonesia Matangkan Persiapan Turnamen Asia' and coalesce(
 update public.news
 set description = 'Pemerintah memperluas integrasi layanan publik digital untuk mempercepat birokrasi dan meningkatkan transparansi layanan masyarakat.'
 where title = 'Kebijakan Transformasi Layanan Publik Digital' and coalesce(description, '') = '';
+
+-- 5. Kolom views per artikel + RPC atomic increment_news_views(article_id)
+alter table public.news
+add column if not exists views bigint not null default 0;
+
+create or replace function public.increment_news_views(article_id bigint)
+returns bigint
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  new_views bigint;
+begin
+  update public.news
+  set views = coalesce(views, 0) + 1
+  where id = article_id
+  returning views into new_views;
+
+  return new_views;
+end;
+$$;
+
+grant execute on function public.increment_news_views(bigint) to anon, authenticated;

@@ -11,6 +11,8 @@ const {
 } = window.RatatoskarNewsConfig;
 const {
   fetchNews,
+  getPopularNewsFromSupabase,
+  incrementNewsView,
   searchNewsInSupabase,
   getCategoryCountsFromSupabase,
   readNewsCache,
@@ -20,6 +22,7 @@ const {
 let currentQuery = DEFAULT_NEWS_QUERY;
 let latestNewsRequestId = 0;
 let activeItems = [];
+let popularItems = [];
 let activeSearchKeyword = '';
 let currentGridStartIdx = 0;
 let currentGridVisibleCount = TOTAL_GRID;
@@ -153,7 +156,10 @@ function openArticleModal(item, fallbackIdx = 0) {
 
   if (titleEl) titleEl.textContent = title;
   if (catEl) catEl.textContent = categoryLabel;
-  if (metaEl) metaEl.textContent = pubDateText ? `${source} • ${pubDateText}` : source;
+  if (metaEl) {
+    const viewText = item._sourceQuery === 'supabase' ? ` • 👁 ${Number(item._views || 0).toLocaleString('id-ID')} dibaca` : '';
+    metaEl.textContent = (pubDateText ? `${source} • ${pubDateText}` : source) + viewText;
+  }
   if (imgEl) {
     imgEl.src = img;
     imgEl.alt = title;
@@ -176,9 +182,40 @@ function openArticleModal(item, fallbackIdx = 0) {
   bootstrap.Modal.getOrCreateInstance(modalEl).show();
 }
 
-function handleArticleOpen(index) {
-  const item = activeItems[index];
+function trackArticleView(item) {
+  if (!item || item._sourceQuery !== 'supabase' || item._id === null || item._id === undefined) {
+    return;
+  }
+  const articleId = item._id;
+  item._views = (Number(item._views) || 0) + 1;
+  const metaEl = document.getElementById('detail-meta');
+  if (metaEl) {
+    const source = extractSource(item);
+    const pubDateRaw = (item.querySelector('pubDate') || {}).textContent || '';
+    const pubDateText = formatFullDate(pubDateRaw) || timeAgo(pubDateRaw);
+    metaEl.textContent = `${pubDateText ? `${source} • ${pubDateText}` : source} • 👁 ${item._views.toLocaleString('id-ID')} dibaca`;
+  }
+
+  incrementNewsView(articleId).then(({ views }) => {
+    if (views !== null && Number.isFinite(views)) {
+      item._views = views;
+      if (metaEl && document.getElementById('articleDetailModal')?.classList.contains('show')) {
+        const source = extractSource(item);
+        const pubDateRaw = (item.querySelector('pubDate') || {}).textContent || '';
+        const pubDateText = formatFullDate(pubDateRaw) || timeAgo(pubDateRaw);
+        metaEl.textContent = `${pubDateText ? `${source} • ${pubDateText}` : source} • 👁 ${views.toLocaleString('id-ID')} dibaca`;
+      }
+      refreshPopularSidebar();
+      refreshCategoryChart();
+    }
+  });
+}
+
+function handleArticleOpen(index, sourceList = 'active') {
+  const list = sourceList === 'popular' ? popularItems : activeItems;
+  const item = list[index];
   if (!item) return;
+  trackArticleView(item);
   const externalUrl = getSafeExternalUrl((item.querySelector('link') || {}).textContent || '');
   if (shouldOpenDetailModal(item) || !externalUrl) {
     openArticleModal(item, index);
@@ -296,11 +333,13 @@ function renderNewsResults(items) {
 }
 
 // ── Render Sidebar Berita ─────────────────────────────
-function renderSidebar(items) {
+function renderSidebar(items, sourceList = 'active') {
   const sidebar = document.getElementById('sidebar-news');
   if (!sidebar) return;
 
   const list = items.slice(0, TOTAL_SIDEBAR);
+  if (sourceList === 'popular') popularItems = list;
+
   sidebar.innerHTML = list.map((item, i) => {
     const title = escapeAttrAndText(escHtml((item.querySelector('title') || {}).textContent || 'Tanpa Judul'));
     const pubDate = timeAgo((item.querySelector('pubDate') || {}).textContent || '');
@@ -308,16 +347,20 @@ function renderSidebar(items) {
     const img = escapeAttrAndText(extractImage(item, i));
     const externalUrl = getSafeExternalUrl((item.querySelector('link') || {}).textContent || '');
     const useModal = shouldOpenDetailModal(item) || !externalUrl;
+    const viewsBadge = item._sourceQuery === 'supabase'
+      ? ` • 👁 ${Number(item._views || 0).toLocaleString('id-ID')}`
+      : '';
+    const listAttr = sourceList === 'popular' ? ' data-article-list="popular"' : '';
 
     return useModal
       ? `
-        <a href="#berita-utama" class="sidebar-news-item" data-article-index="${i}">
+        <a href="#berita-utama" class="sidebar-news-item" data-article-index="${i}"${listAttr}>
           <img src="${img}"
                alt="${title}"
                onerror="this.onerror=null;this.src='${FALLBACK_IMAGES[i % FALLBACK_IMAGES.length]}';">
           <div>
             <div class="s-title">${title}</div>
-            <div class="s-meta">📰 ${source} • ${pubDate}</div>
+            <div class="s-meta">📰 ${source} • ${pubDate}${viewsBadge}</div>
           </div>
         </a>`
       : `
@@ -331,6 +374,19 @@ function renderSidebar(items) {
           </div>
         </a>`;
   }).join('');
+}
+
+async function refreshPopularSidebar(fallbackItems) {
+  if (typeof getPopularNewsFromSupabase === 'function') {
+    const popular = await getPopularNewsFromSupabase(TOTAL_SIDEBAR);
+    if (popular && popular.length) {
+      renderSidebar(popular, 'popular');
+      return;
+    }
+  }
+  if (Array.isArray(fallbackItems) && fallbackItems.length) {
+    renderSidebar(fallbackItems, 'active');
+  }
 }
 
 // ── Update News Ticker (Navbar) ───────────────────────
@@ -467,7 +523,7 @@ async function loadNews(query) {
     const { items } = result;
 
     renderNewsResults(items);
-    renderSidebar(items);
+    refreshPopularSidebar(items);
     updateTicker(items);
     renderArchiveTable(items, query);
     if (result.usedGeneralFeed && container) container.insertAdjacentHTML('afterbegin', `
@@ -552,9 +608,12 @@ async function refreshCategoryChart() {
     return;
   }
   try {
-    const counts = await getCategoryCountsFromSupabase();
-    if (counts) {
-      window.updateCategoryChart(counts, 'Sinkron Supabase');
+    const stats = await getCategoryCountsFromSupabase();
+    if (!stats) return;
+    if (stats.hasViewsColumn && stats.totalViews > 0) {
+      window.updateCategoryChart(stats.viewsByCategory, 'Pembaca Real-time', 'views');
+    } else {
+      window.updateCategoryChart(stats.counts, 'Sinkron Supabase', 'count');
     }
   } catch (err) {
     console.warn('Ratatoskar News – Gagal memperbarui grafik:', err.message);
@@ -646,12 +705,14 @@ async function performSearch(keyword) {
 
 // ── Inisialisasi ──────────────────────────────────────
 window.refreshCategoryChart = refreshCategoryChart;
+window.refreshPopularSidebar = refreshPopularSidebar;
 window.reloadPortalNews = function () {
   if (activeSearchKeyword) {
     performSearch(activeSearchKeyword);
   } else {
     loadNews(currentQuery);
   }
+  refreshPopularSidebar();
   refreshCategoryChart();
 };
 
@@ -665,7 +726,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     event.preventDefault();
     const idx = Number(trigger.getAttribute('data-article-index'));
-    if (Number.isInteger(idx)) handleArticleOpen(idx);
+    const sourceList = trigger.getAttribute('data-article-list') || 'active';
+    if (Number.isInteger(idx)) handleArticleOpen(idx, sourceList);
   });
 
   document.addEventListener('keydown', event => {

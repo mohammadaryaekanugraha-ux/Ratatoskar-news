@@ -650,8 +650,8 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="news-config.js?v=20261223-supabase"></script>
   <script src="visitor.js?v=20261226-portal"></script>
-  <script src="news-service.js?v=20261226-portal"></script>
-  <script src="news.js?v=20261228-polish"></script>
+  <script src="news-service.js?v=20261228-views"></script>
+  <script src="news.js?v=20261228-views"></script>
   <script src="admin.js?v=20261228-catlabel"></script>
 
   <!-- Inisialisasi Swiper, Chart.js, DataTables, dan GLightbox -->
@@ -721,16 +721,34 @@
               plugins: {
                 legend: {
                   display: true,
-                  position: "top"
+                  position: "top",
+                  labels: {
+                    color: document.documentElement.getAttribute("data-bs-theme") === "dark" ? "#e5e7eb" : "#495057"
+                  }
                 }
               },
               scales: {
+                x: {
+                  ticks: {
+                    color: document.documentElement.getAttribute("data-bs-theme") === "dark" ? "#e5e7eb" : "#495057"
+                  },
+                  grid: {
+                    color: document.documentElement.getAttribute("data-bs-theme") === "dark" ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.08)"
+                  }
+                },
                 y: {
                   beginAtZero: true,
-                  ticks: { precision: 0 },
+                  ticks: {
+                    precision: 0,
+                    color: document.documentElement.getAttribute("data-bs-theme") === "dark" ? "#e5e7eb" : "#495057"
+                  },
+                  grid: {
+                    color: document.documentElement.getAttribute("data-bs-theme") === "dark" ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.08)"
+                  },
                   title: {
                     display: true,
-                    text: "Pembaca (x1.000)"
+                    text: "Pembaca (x1.000)",
+                    color: document.documentElement.getAttribute("data-bs-theme") === "dark" ? "#e5e7eb" : "#495057"
                   }
                 }
               }
@@ -738,7 +756,7 @@
           });
         }
 
-        window.updateCategoryChart = function (countsByCategory, sourceLabel) {
+        window.updateCategoryChart = function (countsByCategory, sourceLabel, mode) {
           const chart = window.__kategoriChart;
           if (!chart || !countsByCategory) return;
 
@@ -747,8 +765,13 @@
           if (total === 0) return;
 
           chart.data.datasets[0].data = values;
-          chart.data.datasets[0].label = "Jumlah Berita (Supabase)";
-          chart.options.scales.y.title.text = "Jumlah Artikel";
+          if (mode === "views") {
+            chart.data.datasets[0].label = "Total Pembaca (Supabase)";
+            chart.options.scales.y.title.text = "Jumlah Dibaca";
+          } else {
+            chart.data.datasets[0].label = "Jumlah Berita (Supabase)";
+            chart.options.scales.y.title.text = "Jumlah Artikel";
+          }
           chart.update();
 
           const badge = document.getElementById("chart-source-badge");
@@ -798,28 +821,23 @@
       window.__applyRatatoskarChartTheme = function (isDark) {
         try {
           const chart = window.__kategoriChart;
-          if (!chart) return;
+          if (!chart || !chart.config || !chart.config.options) return;
+          const opts = chart.config.options;
           const textColor = isDark ? "#e5e7eb" : "#495057";
           const gridColor = isDark ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.08)";
-          chart.options.plugins = chart.options.plugins || {};
-          chart.options.plugins.legend = chart.options.plugins.legend || {};
-          chart.options.plugins.legend.labels = chart.options.plugins.legend.labels || {};
-          chart.options.plugins.legend.labels.color = textColor;
 
-          chart.options.scales = chart.options.scales || {};
-          chart.options.scales.x = chart.options.scales.x || {};
-          chart.options.scales.x.ticks = chart.options.scales.x.ticks || {};
-          chart.options.scales.x.grid = chart.options.scales.x.grid || {};
-          chart.options.scales.x.ticks.color = textColor;
-          chart.options.scales.x.grid.color = gridColor;
-
-          chart.options.scales.y = chart.options.scales.y || {};
-          chart.options.scales.y.ticks = chart.options.scales.y.ticks || {};
-          chart.options.scales.y.title = chart.options.scales.y.title || {};
-          chart.options.scales.y.grid = chart.options.scales.y.grid || {};
-          chart.options.scales.y.ticks.color = textColor;
-          chart.options.scales.y.title.color = textColor;
-          chart.options.scales.y.grid.color = gridColor;
+          if (opts.plugins && opts.plugins.legend && opts.plugins.legend.labels) {
+            opts.plugins.legend.labels.color = textColor;
+          }
+          if (opts.scales && opts.scales.x) {
+            if (opts.scales.x.ticks) opts.scales.x.ticks.color = textColor;
+            if (opts.scales.x.grid) opts.scales.x.grid.color = gridColor;
+          }
+          if (opts.scales && opts.scales.y) {
+            if (opts.scales.y.ticks) opts.scales.y.ticks.color = textColor;
+            if (opts.scales.y.title) opts.scales.y.title.color = textColor;
+            if (opts.scales.y.grid) opts.scales.y.grid.color = gridColor;
+          }
           chart.update("none");
         } catch (err) {
           console.warn("Chart theme update error:", err);
