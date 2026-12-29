@@ -259,7 +259,7 @@
           if (result.error) {
             showAlert(
               'Gagal menyimpan berita: ' + result.error.message +
-              ' (Pastikan SQL policy tulis authenticated dari supabase-upgrade.sql sudah dijalankan.)',
+              ' (Pastikan SQL policy tulis authenticated dari sql/supabase-upgrade.sql sudah dijalankan.)',
               'danger',
             );
             return;
